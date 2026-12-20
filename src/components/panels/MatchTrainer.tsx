@@ -12,10 +12,10 @@ import { KALAH_MATCH_OPTIONS, formatDescriptiveLabel } from '../../rules/kalah';
 import { EvaluatedMove } from '../../engine';
 
 export const LEAK_LABELS: Record<LeakTag, { title: string; hint: string }> = {
-  missed_match: { title: 'Missed match turns', hint: 'A move that makes a match (your pit equals the one opposite) was available.' },
+  missed_match: { title: 'Missed match turns', hint: 'A move whose last stone makes a match (that pit equals the one straight across, either side) was available.' },
   missed_chain: { title: 'Missed longer runs', hint: 'Another move would have given more turns in a row.' },
   bad_order: { title: 'Free turns out of order', hint: 'Taking your free turns in a different order keeps the run going.' },
-  left_trap: { title: 'Left traps', hint: 'Your opponent could match against your pit, then land in their store.' },
+  left_trap: { title: 'Left traps', hint: 'Your opponent could make a match, then land in their store: two extra turns.' },
   fed_match: { title: 'Fed opponent matches', hint: 'Stones you sowed set up a match for your opponent.' },
   endgame_error: { title: 'Endgame slips', hint: 'With few stones left, the solver found a better finish.' },
 };

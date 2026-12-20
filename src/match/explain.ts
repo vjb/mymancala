@@ -3,7 +3,7 @@
 
 import { EvaluatedMove } from '../engine';
 import { TacticalExplanation } from '../tactics';
-import { kalahMatchRuleSet as rs, formatDescriptiveLabel } from '../rules/kalah';
+import { kalahMatchRuleSet as rs, formatDescriptiveLabel, oppositePit } from '../rules/kalah';
 import { GameState, Player } from '../rules/types';
 import { freeTurnKind, opponentMatchThreats, chainLength, FreeTurnKind } from './insights';
 
@@ -52,7 +52,7 @@ export function explainHouseRuleMove(
     reason = `${label(best.pit)} starts a run of ${bestChain} turns in a row; this move gives ${playedChain}.`;
   } else if (fed) {
     badge = 'Tempo Forfeited';
-    reason = `It gives ${oppName} a match: ${label(fed.move)} lands opposite your ${label(fed.victimPit)}.`;
+    reason = `It gives ${oppName} a match: ${label(fed.move)} ends on ${label(fed.landing)}, equal to ${label(oppositePit(fed.landing))}.`;
   } else {
     reason = `${label(best.pit)} keeps a better position for the stones still in play.`;
   }
@@ -62,9 +62,9 @@ export function explainHouseRuleMove(
     : `${label(played.pit)} ends your turn${after.state.over ? ' and the game' : ''}.`;
 
   const threat = trap
-    ? `${oppName} can play ${label(trap.move)} (match against your ${label(trap.victimPit)}) and then hit their store: two extra turns.`
+    ? `${oppName} can play ${label(trap.move)} (ends on ${label(trap.landing)}, equal to ${label(oppositePit(trap.landing))}) and then hit their store: two extra turns.`
     : fed
-      ? `${oppName} can play ${label(fed.move)} for a match against your ${label(fed.victimPit)}, taking another turn.`
+      ? `${oppName} can play ${label(fed.move)}: it ends on ${label(fed.landing)}, equal to ${label(oppositePit(fed.landing))}, so they go again.`
       : null;
 
   const margin = best.score;
