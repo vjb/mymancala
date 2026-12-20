@@ -192,7 +192,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               }`}
             >
               <Brain className="w-3 h-3" />
-              <span>Drills{dueDrills > 0 ? ` (${dueDrills} due)` : ''}</span>
+              <span>Drills{rules.matchFreeTurn && !isAnalysisEmpty && dueDrills > 0 ? ` (${dueDrills} due)` : ''}</span>
             </button>
             <button
               data-testid="tab-puzzle"

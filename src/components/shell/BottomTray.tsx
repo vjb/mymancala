@@ -24,9 +24,12 @@ interface BottomTrayProps {
   onToggleTutor: () => void;
   onOpenRules: () => void;
   theme: any;
+  /** Show the drills-due badge (house-rule trainer, not in Just Play). */
+  showDue?: boolean;
 }
 
 export const BottomTray: React.FC<BottomTrayProps> = ({
+  showDue = false,
   mobileTab,
   onSelectTab,
   tutorMode,
@@ -61,7 +64,7 @@ export const BottomTray: React.FC<BottomTrayProps> = ({
       >
         <span className="relative">
           <BarChart3 className="w-5 h-5" />
-          <DueBadge />
+          {showDue && <DueBadge />}
         </span>
         <span className="text-floor text-xs font-semibold mt-0.5">Analysis</span>
       </button>

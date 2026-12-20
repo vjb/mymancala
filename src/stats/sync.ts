@@ -55,6 +55,8 @@ function publish(s: SyncState) {
 class SyncError extends Error {
   constructor(message: string, public offline = false) { super(message); }
 }
+/** The cached gist id no longer exists (deleted on GitHub): forget it and find or create the gist again. */
+class GistMissing extends Error {}
 
 async function api(f: Fetch, token: string, path: string, init: RequestInit = {}): Promise<any> {
   let res: Response;
@@ -72,6 +74,7 @@ async function api(f: Fetch, token: string, path: string, init: RequestInit = {}
     throw new SyncError('You appear to be offline. Your games are saved here and will sync later.', true);
   }
   if (res.status === 401) throw new SyncError('GitHub rejected the sync token. Paste a new one in Settings → Sync.');
+  if (res.status === 404 && /^\/gists\/\w+$/.test(path)) throw new GistMissing();
   if (res.status === 403 || res.status === 404) {
     throw new SyncError('The sync token can\'t use gists. Create one with the "Gists: read and write" permission.');
   }
@@ -102,37 +105,71 @@ async function readRemote(f: Fetch, token: string, id: string): Promise<StatEven
   if (!file) return [];
   let content: string = file.content ?? '';
   if (file.truncated && file.raw_url) {
-    try { content = await (await f(file.raw_url)).text(); } catch { throw new SyncError('Could not download the sync file.', true); }
+    let raw: Response;
+    try { raw = await f(file.raw_url); } catch { throw new SyncError('Could not download the sync file. It will retry.', true); }
+    if (!raw.ok) throw new SyncError(`Could not download the sync file (HTTP ${raw.status}). It will retry.`, true);
+    content = await raw.text();
   }
+  if (!content.trim()) return [];
   try {
     const parsed = JSON.parse(content);
-    return Array.isArray(parsed?.events) ? parsed.events : [];
+    if (!Array.isArray(parsed?.events)) throw new Error('bad shape');
+    return mergeEvents(parsed.events); // clean: valid events only, deduplicated by id (Gemini C2.4)
   } catch {
-    return []; // a damaged remote file is replaced by the merged log on write
+    // Never overwrite a remote file we couldn't read: that could erase the other device's history.
+    throw new SyncError('The sync file on GitHub is damaged, so sync is paused to protect your history.');
   }
 }
 
 let inFlight: Promise<SyncState> | null = null;
+/** Set when a sync is requested while one is running: one follow-up run picks up the newer events. */
+let dirty = false;
+
+/** read → merge → write, re-reading after the write until no other device's write slipped in between. */
+async function syncOnce(f: Fetch, token: string): Promise<void> {
+  let id: string;
+  try {
+    id = await findOrCreateGist(f, token);
+    await readRemote(f, token, id); // probe: a deleted gist shows up here
+  } catch (e) {
+    if (!(e instanceof GistMissing)) throw e;
+    del(GIST_KEY);
+    id = await findOrCreateGist(f, token);
+  }
+  for (let round = 0; round < 3; round++) {
+    const remote = await readRemote(f, token, id);
+    const local = loadEvents();
+    const merged = mergeEvents(local, remote);
+    if (merged.length !== local.length) saveEvents(merged);
+    if (merged.length === remote.length) return; // remote already has everything
+    await api(f, token, `/gists/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify({ v: 1, events: merged }) } } }),
+    });
+    // Last writer wins on GitHub: re-read; if another device wrote between our read and write, merge again.
+    const after = await readRemote(f, token, id);
+    if (after.length >= merged.length && mergeEvents(after, merged).length === after.length) return;
+  }
+}
 
 /** One full sync: pull, merge, push if anything changed. Safe to call any time; concurrent calls share one run. */
 export function syncNow(f: Fetch = fetch.bind(globalThis)): Promise<SyncState> {
-  if (inFlight) return inFlight;
+  if (inFlight) {
+    dirty = true;
+    return inFlight;
+  }
+  // Check the token BEFORE starting a run: an early return inside the async body would leave `inFlight` holding a
+  // settled "off" promise, and every later sync (e.g. right after connecting a token) would return it until a
+  // reload. Found by the sync tests.
+  const token = getToken();
+  if (!token) {
+    publish({ status: 'off', lastSynced: null });
+    return Promise.resolve(current);
+  }
   inFlight = (async () => {
-    const token = getToken();
-    if (!token) { publish({ status: 'off', lastSynced: null }); return current; }
     publish({ ...current, status: 'syncing', message: undefined });
     try {
-      const id = await findOrCreateGist(f, token);
-      const remote = await readRemote(f, token, id);
-      const local = loadEvents();
-      const merged = mergeEvents(local, remote);
-      if (merged.length !== local.length) saveEvents(merged);
-      if (merged.length !== remote.length) {
-        await api(f, token, `/gists/${id}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify({ v: 1, events: merged }) } } }),
-        });
-      }
+      await syncOnce(f, token);
       const now = Date.now();
       set(LAST_SYNC_KEY, String(now));
       publish({ status: 'synced', lastSynced: now });
@@ -141,6 +178,10 @@ export function syncNow(f: Fetch = fetch.bind(globalThis)): Promise<SyncState> {
       publish({ status: err.offline ? 'offline' : 'error', lastSynced: current.lastSynced, message: err.message });
     } finally {
       inFlight = null;
+    }
+    if (dirty) {
+      dirty = false;
+      return syncNow(f); // events arrived mid-sync (Gemini C2.3)
     }
     return current;
   })();

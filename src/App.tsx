@@ -95,7 +95,7 @@ function MancalaGame() {
   const handleSelectProfile = (profile: AudienceProfile) => {
     try { localStorage.setItem(ONBOARDING_STORAGE_KEY, profile); } catch {}
     setAudienceOpen(false);
-    const presets: Record<AudienceProfile, any> = { kid: 'coach', casual: 'hints', learner: 'coach', analyst: 'full' }; // kid: coach + big targets + tap-twice, as its card promises
+    const presets: Record<AudienceProfile, any> = { kid: 'coach', casual: 'justPlay', learner: 'coach', analyst: 'full' }; // kid: coach + big targets + tap-twice, as its card promises
     if (presets[profile]) setLenses(applyPreset(presets[profile])); if (profile === 'kid') { settings.setBigMode(true); settings.setTapTwice(true); }
   };
 
@@ -209,7 +209,7 @@ function MancalaGame() {
               />
             </div>
 
-            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.displayBoard} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
+            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.state.board} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
             <ActionBar
               canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
               onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
@@ -269,7 +269,7 @@ function MancalaGame() {
       <BottomTray
         mobileTab={mobileTab} onSelectTab={(tab) => { haptics.tap(); setMobileTab(tab); }}
         tutorMode={lenses.coach} onToggleTutor={() => { haptics.tap(); setLens('coach', !lenses.coach); }}
-        onOpenRules={() => { haptics.tap(); setRulesOpen(true); }} theme={theme}
+        onOpenRules={() => { haptics.tap(); setRulesOpen(true); }} theme={theme} showDue={Boolean(game.state.rules.matchFreeTurn) && activePreset !== 'justPlay'}
       />
 
       <AppModals

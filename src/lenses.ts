@@ -158,10 +158,11 @@ export const PRESETS: Record<PresetId, { label: string; description: string; len
   },
   coach: {
     label: 'Gentle Coach',
-    description: 'Calm balance bar, trajectory preview, and friendly blunder warnings.',
+    description: 'Calm balance bar, trajectory preview, trap warnings, and friendly blunder warnings.',
     lenses: {
       ...OFF,
       evalBar: true,
+      threatPits: true, // house-rule TRAP warnings are part of coaching (Gemini C1)
       landingPreview: true,
       explanations: true
     }

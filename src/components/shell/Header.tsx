@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
                   data-testid={v ? 'mode-just-play' : 'mode-coach'}
                   aria-pressed={isJustPlay === v}
                   onClick={() => onSetJustPlay(v)}
-                  className={`px-2.5 min-h-[36px] rounded-lg transition ${
+                  className={`px-2.5 min-h-[44px] rounded-lg transition ${
                     isJustPlay === v
                       ? (currentSkin === 'porcelain' ? 'bg-[#2c2723] text-white' : 'bg-amber-500 text-black')
                       : (currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'text-slate-300 hover:text-white')

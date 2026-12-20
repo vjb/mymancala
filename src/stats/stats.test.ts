@@ -147,4 +147,19 @@ describe('training wheels and honest progress (L2 review)', () => {
     expect(r.own).toBeCloseTo(1.4);
     expect(regretBySupport([])).toEqual({ coached: null, own: null });
   });
+
+  it('after "show again", the fade offer waits for 5 new clean games (C3)', () => {
+    const games = (from: number) => Array.from({ length: 5 }, (_, i) => game(`g${from + i}`, (from + i) * 10, 'win'));
+    const restored = [...games(0), cue('c1', 45, 'cue_graduated', 'trapCues'), cue('c2', 46, 'cue_restored', 'trapCues')];
+    expect(cueReadyToFade(restored)).toBe('freeTurnChips'); // traps just restored: not offered again yet
+    expect(cueReadyToFade([...restored, cue('c3', 47, 'cue_graduated', 'freeTurnChips')])).toBeNull();
+    expect(cueReadyToFade([...restored, cue('c3', 47, 'cue_graduated', 'freeTurnChips'), ...games(10)])).toBe('trapCues');
+  });
+});
+
+describe('fed_match on either side (C4)', () => {
+  it("flags feeding the opponent's half of a pair that they complete on your side", () => {
+    const b = [0, 0, 0, 2, 5, 0, 0, 0, 0, 2, 0, 0, 5, 0];
+    expect(leakTags({ board: b, player: 0, played: 4, best: 3, regret: 2, exact: false })).toContain('fed_match');
+  });
 });

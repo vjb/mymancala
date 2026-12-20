@@ -19,7 +19,11 @@ export const SyncSettings: React.FC<{ mutedClass: string }> = ({ mutedClass }) =
   const [draft, setDraft] = useState('');
 
   useEffect(() => {
-    const on = (e: Event) => setState((e as CustomEvent<SyncState>).detail);
+    const on = (e: Event) => {
+      const detail = (e as CustomEvent<SyncState>).detail;
+      setState(detail);
+      setConnected(detail.status !== 'off'); // e.g. "Erase my data" or another tab cleared the token
+    };
     window.addEventListener(SYNC_STATUS_EVENT, on);
     return () => window.removeEventListener(SYNC_STATUS_EVENT, on);
   }, []);
@@ -45,10 +49,10 @@ export const SyncSettings: React.FC<{ mutedClass: string }> = ({ mutedClass }) =
       {state.message && <p className="font-bold" role="status">⚠ {state.message}</p>}
       {connected ? (
         <div className="flex gap-2">
-          <button data-testid="sync-now" onClick={() => syncNow()} className="flex-1 min-h-[44px] rounded-xl border border-white/15 bg-white/10 font-bold flex items-center justify-center gap-1.5">
+          <button data-testid="sync-now" onClick={() => syncNow()} className="flex-1 min-h-[44px] rounded-xl border border-current/30 font-bold flex items-center justify-center gap-1.5">
             <RefreshCw className="w-4 h-4" /> Sync now
           </button>
-          <button data-testid="sync-disconnect" onClick={() => { clearToken(); setConnected(false); }} className="min-h-[44px] px-3 rounded-xl border border-white/15">
+          <button data-testid="sync-disconnect" onClick={() => { clearToken(); setConnected(false); }} className="min-h-[44px] px-3 rounded-xl border border-current/30">
             Disconnect
           </button>
         </div>
@@ -68,7 +72,7 @@ export const SyncSettings: React.FC<{ mutedClass: string }> = ({ mutedClass }) =
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="github_pat_…"
-              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-white/15 bg-black/30 font-mono"
+              className="flex-1 min-w-0 min-h-[44px] px-3 rounded-xl border border-current/30 bg-transparent font-mono"
             />
             <button data-testid="sync-connect" onClick={connect} className="min-h-[44px] px-3 rounded-xl bg-amber-500 text-black font-bold">
               Connect

@@ -4,7 +4,7 @@ import { Board } from '../board/Board';
 import { SkinTheme } from '../../theme';
 import { StatEvent, LeakTag, loadEvents, appendEvent, EVENTS_CHANGED } from '../../stats/events';
 import {
-  leakStats, biggestLeak, drillQueue, nextDrillDue, ratingFromEvents, regretBySupport, suggestOpponent,
+  leakStats, biggestLeak, drillQueue, drillStates, nextDrillDue, ratingFromEvents, regretBySupport, suggestOpponent,
   graduatedCues, cueReadyToFade, FADEABLE_CUES,
 } from '../../stats/derive';
 import { BOT_RATINGS } from '../../trainer/rating';
@@ -82,7 +82,14 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
   const fadeCue = useMemo(() => cueReadyToFade(events), [events]);
   const hidden = useMemo(() => graduatedCues(events), [events]);
   const next = useMemo(() => suggestOpponent(rating.rating, BOT_RATINGS), [rating.rating]);
-  const queue = useMemo(() => drillQueue(events, now), [events, now]);
+  // "Practice now": serve upcoming drills early instead of waiting out the spacing (Gemini's L2 critique).
+  const [practiceEarly, setPracticeEarly] = useState(false);
+  const queue = useMemo(
+    () => practiceEarly
+      ? drillStates(events).filter((d) => !d.retired).sort((a, b) => a.due - b.due)
+      : drillQueue(events, now),
+    [events, now, practiceEarly],
+  );
   const nextDue = useMemo(() => nextDrillDue(events), [events]);
   const maxStones = Math.max(1, ...leaks.map((l) => l.stones));
 
@@ -116,7 +123,7 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
       {/* Fading the training wheels (P3) */}
       {fadeCue && (
         <div className={`p-3 rounded-xl border ${card} text-xs flex items-center justify-between gap-2`} data-testid="fade-offer">
-          <span>You've spotted these yourself for 5 games. Hide {FADEABLE_CUES[fadeCue].label}?</span>
+          <span>5 clean games in a row. Ready to try without {FADEABLE_CUES[fadeCue].label}? You can bring them back any time.</span>
           <button
             data-testid="fade-accept"
             onClick={() => appendEvent({ type: 'cue_graduated', cue: fadeCue, by: 'coach' })}
@@ -133,7 +140,7 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
             <button
               key={cue}
               onClick={() => appendEvent({ type: 'cue_restored', cue })}
-              className="px-2.5 min-h-[36px] rounded-lg border border-white/15"
+              className="px-2.5 min-h-[44px] rounded-lg border border-current/30"
             >
               Show {FADEABLE_CUES[cue]?.label ?? cue} again
             </button>
@@ -175,7 +182,7 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
               <li key={l.tag} className="grid grid-cols-[1fr_auto] items-center gap-2" data-testid={`leak-${l.tag}`}>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="truncate">{LEAK_LABELS[l.tag].title}</span>
-                  <div className="h-2 rounded bg-white/10 overflow-hidden" aria-hidden="true">
+                  <div className="h-2 rounded bg-current/10 overflow-hidden" aria-hidden="true">
                     <div className="h-full bg-rose-400" style={{ width: `${(l.stones / maxStones) * 100}%` }} />
                   </div>
                 </div>
@@ -191,6 +198,7 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
         key={currentId ?? 'none'}
         drill={current}
         onNext={() => setCurrentId(null)}
+        onPracticeEarly={() => setPracticeEarly(true)}
         remaining={queue.length}
         nextDue={nextDue}
         now={now}
@@ -207,13 +215,14 @@ type Mistake = Extract<StatEvent, { type: 'mistake_logged' }>;
 const DrillSession: React.FC<{
   drill: Mistake | null;
   onNext: () => void;
+  onPracticeEarly: () => void;
   remaining: number;
   nextDue: number | null;
   now: number;
   theme: any;
   currentSkin: SkinTheme;
   card: string;
-}> = ({ drill, onNext, remaining, nextDue, now, theme, currentSkin, card }) => {
+}> = ({ drill, onNext, onPracticeEarly, remaining, nextDue, now, theme, currentSkin, card }) => {
   const [result, setResult] = useState<{ chosen: number; correct: boolean; close: boolean; chosenEval: EvaluatedMove; best: EvaluatedMove } | null>(null);
   /** First wrong try: let them think again before revealing (only the first try counts for spacing). */
   const [retry, setRetry] = useState<{ chosen: number; loss: number } | null>(null);
@@ -226,7 +235,12 @@ const DrillSession: React.FC<{
     return (
       <div className={`p-3 rounded-xl border ${card} text-xs flex items-center gap-2`} data-testid="drill-empty">
         <Brain className="w-4 h-4 text-emerald-400 shrink-0" />
-        <span>{mins ? `No drills due. The next one is ready in about ${mins} min.` : 'No drills yet. Mistakes from your games become drills here.'}</span>
+        <span className="flex-1">{mins ? `No drills due. The next one is ready in about ${mins} min.` : 'No drills yet. Mistakes from your games become drills here.'}</span>
+        {mins && (
+          <button data-testid="practice-early" onClick={onPracticeEarly} className="px-3 min-h-[44px] rounded-xl border border-current/30 font-bold shrink-0">
+            Practice now
+          </button>
+        )}
       </div>
     );
   }
@@ -251,8 +265,9 @@ const DrillSession: React.FC<{
       if (!chosenEval || !best) { locked.current = false; return; }
       // Bands: within 0.5 stones = correct; within 1.5 = close (counts as correct, but shows the better move,
       // because near-equal estimates can flip from search noise); worse = a miss.
-      const correct = chosenEval.scoreDiff <= 0.5;
-      const close = !correct && chosenEval.scoreDiff <= 1.5;
+      // Solver-proven positions (exact) have no search noise: only the best move counts, no "close" band.
+      const correct = res.exact ? chosenEval.scoreDiff <= 0.05 : chosenEval.scoreDiff <= 0.5;
+      const close = !res.exact && !correct && chosenEval.scoreDiff <= 1.5;
       const firstTry = retry === null;
       if (firstTry) appendEvent({ type: 'drill_answered', mistakeId: drill.id, correct: correct || close, chosen: pit });
       if (!correct && !close && firstTry) {

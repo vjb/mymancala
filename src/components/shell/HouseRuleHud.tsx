@@ -52,7 +52,7 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
       </span>
       <button
         onClick={() => { setIntroSeen(true); try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* ignore */ } }}
-        className="shrink-0 px-2.5 min-h-[36px] rounded-lg border border-current font-bold"
+        className="shrink-0 px-2.5 min-h-[44px] rounded-lg border border-current font-bold"
         aria-label="Got it, hide the house rule note"
       >
         Got it

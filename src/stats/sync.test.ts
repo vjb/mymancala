@@ -6,13 +6,15 @@ import { BOT_RATINGS } from '../trainer/rating';
 
 /** In-memory GitHub gists API: enough of GET/POST/PATCH for the sync code. */
 function fakeGitHub(validToken = 'good') {
-  const gists = new Map<string, { id: string; description: string; files: Record<string, { content: string }> }>();
+  const gists = new Map<string, { id: string; description: string; files: Record<string, any> }>();
+  const raw = { status: 200, body: '' };
   let nextId = 1;
   const calls: string[] = [];
   const f = (async (url: string, init: RequestInit = {}) => {
     const auth = (init.headers as Record<string, string>)?.Authorization;
     calls.push(`${init.method ?? 'GET'} ${url}`);
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    if (url.startsWith('https://raw.example/')) return new Response(raw.body, { status: raw.status });
     if (auth !== `Bearer ${validToken}`) return json(401, { message: 'Bad credentials' });
     const path = url.replace('https://api.github.com', '');
     const method = init.method ?? 'GET';
@@ -34,7 +36,7 @@ function fakeGitHub(validToken = 'good') {
     }
     return json(404, {});
   }) as unknown as typeof fetch;
-  return { f, gists, calls };
+  return { f, gists, calls, raw };
 }
 
 /** Each "device" is its own localStorage. */
@@ -113,5 +115,58 @@ describe('gist sync', () => {
     expect(getToken()).toBeNull();
     expect(localStorage.getItem(GIST_KEY)).toBeNull();
     expect(localStorage.getItem(EVENTS_KEY)).not.toBeNull(); // the log itself stays
+  });
+
+  it('a failed download of a large remote file never overwrites it (C2.1)', async () => {
+    const d = device(); d.use(); setToken('good'); saveEvents([ev('a', 1)]);
+    await syncNow(gh.f);
+    const g = [...gh.gists.values()][0];
+    const remoteBefore = JSON.stringify({ v: 1, events: [ev('a', 1), ev('far', 2)] });
+    g.files[GIST_FILE] = { content: '', truncated: true, raw_url: 'https://raw.example/big' };
+    gh.raw.status = 503;
+    const s1 = await syncNow(gh.f);
+    expect(s1.status).toBe('offline');
+    expect(g.files[GIST_FILE].raw_url).toBe('https://raw.example/big'); // untouched: no overwrite
+    gh.raw.status = 200; gh.raw.body = remoteBefore;
+    expect((await syncNow(gh.f)).status).toBe('synced');
+    expect(loadEvents().map((e) => e.id)).toContain('far');
+  });
+
+  it('a deleted gist is forgotten and recreated instead of wedging sync (C2.2)', async () => {
+    const d = device(); d.use(); setToken('good'); saveEvents([ev('a', 1)]);
+    await syncNow(gh.f);
+    gh.gists.clear(); // deleted on GitHub
+    expect((await syncNow(gh.f)).status).toBe('synced');
+    expect(gh.gists.size).toBe(1);
+  });
+
+  it('an event added while a sync runs is pushed by a follow-up sync (C2.3)', async () => {
+    const d = device(); d.use(); setToken('good'); saveEvents([ev('a', 1)]);
+    const first = syncNow(gh.f);
+    saveEvents([ev('a', 1), ev('late', 2)]);
+    const second = syncNow(gh.f); // arrives mid-flight
+    await first; await second;
+    const g = [...gh.gists.values()][0];
+    expect(JSON.parse(g.files[GIST_FILE].content).events.map((e: StatEvent) => e.id)).toContain('late');
+  });
+
+  it('duplicate entries in the remote file do not hide new local events (C2.4)', async () => {
+    const d = device(); d.use(); setToken('good'); saveEvents([ev('a', 1)]);
+    await syncNow(gh.f);
+    const g = [...gh.gists.values()][0];
+    g.files[GIST_FILE] = { content: JSON.stringify({ v: 1, events: [ev('a', 1), ev('a', 1)] }) };
+    saveEvents([ev('a', 1), ev('b', 2)]);
+    await syncNow(gh.f);
+    expect(JSON.parse(g.files[GIST_FILE].content).events.map((e: StatEvent) => e.id)).toEqual(['a', 'b']);
+  });
+
+  it('a damaged remote file pauses sync instead of being overwritten', async () => {
+    const d = device(); d.use(); setToken('good'); saveEvents([ev('a', 1)]);
+    await syncNow(gh.f);
+    const g = [...gh.gists.values()][0];
+    g.files[GIST_FILE] = { content: '{not json' };
+    const s1 = await syncNow(gh.f);
+    expect(s1.status).toBe('error');
+    expect(g.files[GIST_FILE].content).toBe('{not json');
   });
 });

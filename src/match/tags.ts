@@ -1,6 +1,6 @@
 // Deterministic leak tags for a mistake (spec PR 5). Several can apply to one move.
 
-import { kalahMatchRuleSet as rs } from '../rules/kalah';
+import { kalahMatchRuleSet as rs, oppositePit } from '../rules/kalah';
 import { GameState, Player } from '../rules/types';
 import { LeakTag } from '../stats/events';
 import { freeTurnKind, freeTurnMoves, chainLength, opponentMatchThreats, trapPits } from './insights';
@@ -47,7 +47,9 @@ export function leakTags({ board, player, played, best, regret, exact }: TagInpu
     const sown = new Set(after.path);
     const before = new Set(opponentMatchThreats(rs, board, player).map((t) => `${t.move}:${t.landing}`));
     const fed = opponentMatchThreats(rs, after.state.board, player).some(
-      (t) => !before.has(`${t.move}:${t.landing}`) && (sown.has(t.landing) || sown.has(t.victimPit) || sown.has(t.move)),
+      // Either half of the matched pair may be what we fed (matches count on either side; Gemini C4).
+      (t) => !before.has(`${t.move}:${t.landing}`)
+        && (sown.has(t.landing) || sown.has(oppositePit(t.landing)) || sown.has(t.move)),
     );
     if (fed) tags.push('fed_match');
   }

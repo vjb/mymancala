@@ -163,7 +163,11 @@ export function cueReadyToFade(events: readonly StatEvent[], games = 5): string 
   const done = graduatedCues(events);
   for (const [cue, { tags }] of Object.entries(FADEABLE_CUES)) {
     if (done.has(cue)) continue;
-    const slipped = events.some((e) => e.type === 'mistake_logged' && e.t > since && e.tags.some((t) => tags.includes(t)));
+    // After "show again", it takes `games` NEW clean games before offering to hide it again (Gemini C3).
+    const restoredAt = Math.max(0, ...events.filter((e) => e.type === 'cue_restored' && e.cue === cue).map((e) => e.t));
+    if (restoredAt && finished.filter((g) => g.t > restoredAt).length < games) continue;
+    const from = Math.max(since, restoredAt);
+    const slipped = events.some((e) => e.type === 'mistake_logged' && e.t > from && e.tags.some((t) => tags.includes(t)));
     if (!slipped) return cue;
   }
   return null;
