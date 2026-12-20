@@ -210,7 +210,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
                   }`}
                 >
                   <span className="truncate">{THEMES[skin]?.name || skin}</span>
-                  {!unlocked && <span className="text-[10px]" aria-label="locked">🔒</span>}
+                  {!unlocked && <span className="text-xs" aria-label="locked">🔒</span>}
                 </button>
               );
             })}
@@ -528,7 +528,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         }`}>
           <div>
             <div className="font-semibold">AI Opponent</div>
-            <div className={`text-[11px] ${theme.cardTextMuted}`}>{selectedBotName || 'Greedy Gary'}</div>
+            <div className={`text-xs ${theme.cardTextMuted}`}>{selectedBotName || 'Greedy Gary'}</div>
           </div>
           <button
             onClick={onOpenBotModal}

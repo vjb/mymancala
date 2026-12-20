@@ -201,7 +201,7 @@ export const PitButton: React.FC<PitButtonProps> = ({
 
         {highlightStyle.badge && (
           <span
-            className={`px-1 sm:px-1.5 py-0.5 rounded text-[10px] sm:text-xs font-extrabold border ${highlightStyle.badge.color} ${highlightStyle.badge ? 'mx-auto xs:mx-0' : ''}`}
+            className={`px-1 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border ${highlightStyle.badge.color} ${highlightStyle.badge ? 'mx-auto xs:mx-0' : ''}`}
           >
             {highlightStyle.badge.text}
           </span>

@@ -37,7 +37,7 @@ export const BotDialogueBubble: React.FC<BotDialogueBubbleProps> = ({
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 mb-0.5">
-            <span className={`text-[11px] font-extrabold uppercase tracking-wider ${
+            <span className={`text-xs font-extrabold uppercase tracking-wider ${
               currentSkin === 'porcelain' ? 'text-amber-800' : 'text-amber-400'
             }`}>
               {bot.name}

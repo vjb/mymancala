@@ -1,5 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
+/** Specs about layout (no horizontal scroll, tray, RTL): worth running on every viewport. */
+const LAYOUT_SPECS = /(no-hscroll|tray|rtl)\.spec\.ts$/;
+/** Desktop: layout plus accessibility audits plus desktop-only behaviour. */
+const DESKTOP_SPECS = /(no-hscroll|rtl|a11y|desktop)\.spec\.ts$/;
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -13,6 +18,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     storageState: './e2e/.storage-state.json',
   },
+  // Lean tests (AGENTS.md): functional tests run once on a phone. Layout tests run on every viewport.
+  // Desktop runs the layout/accessibility suites plus desktop.spec (header drawer, hover).
   projects: [
     {
       name: 'mobile-small',
@@ -24,6 +31,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-iphone',
+      testMatch: LAYOUT_SPECS,
       use: {
         viewport: { width: 393, height: 852 },
         isMobile: true,
@@ -32,6 +40,7 @@ export default defineConfig({
     },
     {
       name: 'tablet-portrait',
+      testMatch: LAYOUT_SPECS,
       use: {
         viewport: { width: 768, height: 1024 },
         hasTouch: true,
@@ -39,6 +48,7 @@ export default defineConfig({
     },
     {
       name: 'desktop-landscape',
+      testMatch: DESKTOP_SPECS,
       use: {
         viewport: { width: 1280, height: 800 },
       },
