@@ -20,6 +20,7 @@ import { BotDialogueBubble } from './components/board/BotDialogueBubble';
 import { CoachPanel } from './components/panels/CoachPanel';
 import { AnalysisPanel } from './components/panels/AnalysisPanel';
 import { SettingsPanel } from './components/panels/SettingsPanel';
+import { HouseRuleHud } from './components/shell/HouseRuleHud';
 import { SettingsDrawer } from './components/modals/SettingsDrawer';
 import { useGame } from './game/useGame';
 import { useUserSettings } from './game/useUserSettings';
@@ -207,6 +208,7 @@ function MancalaGame() {
               />
             </div>
 
+            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.displayBoard} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
             <ActionBar
               canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
               onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
