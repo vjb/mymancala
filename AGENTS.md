@@ -99,25 +99,9 @@ npm run test:e2e -- --workers=1 --reporter=line
 Run them as **one guarded job** (see the shared-folder rules). Use `--workers=1`: Playwright with default
 parallelism peaks near 3 GB and trips the guard.
 
-**Known baseline failures (vjb accepted 2026-12-20, measured on `main` at `04db0a8`).** These 14 Playwright failures
-existed before this protocol. They don't block a PR **only if the PR doesn't touch the code they test**, and no
-other test fails. Fixing them is expected to be early work. Remove entries from this list as they're fixed, and
-never add to it without vjb's OK.
-- `e2e/challenger-m1.spec.ts:108` "Hard font floor >= 12px" on all 4 viewports (4 failures)
-- desktop-landscape only (10 failures):
-  - `challenger-m1.spec.ts:355`
-  - `diagnostics-modal.spec.ts:4`
-  - `diagnostics-modal.spec.ts:72`
-  - `m1_adversarial_stress.spec.ts:72`
-  - `m1_adversarial_stress.spec.ts:124`
-  - `preserved-testids.spec.ts:60`
-  - `preserved-testids.spec.ts:107`
-  - `preserved-testids.spec.ts:156`
-  - `tutorial.spec.ts:9`
-  - `tutorial.spec.ts:88`
-
-  These tests can't find Settings, Erase My Data or tutorial controls. That probably came from the desktop
-  settings-drawer change in `c67a57e`.
+**No accepted failures.** Every test must pass. (The 14-failure baseline from 2026-12-20 was fixed or removed
+in the test-cleanup PR.) When a PR changes the build or the service worker, also run
+`node scripts/check-offline.mjs` after `npm run build`.
 
 Gemini also needs zero open blocking items. A flaky test is reported as flaky and re-run once. If it fails twice, it
 blocks the merge. Never weaken or skip a test to get a PR through. If a test is wrong, fix it in its own reviewed
@@ -147,7 +131,7 @@ change.
 ## Waiting
 
 Run `node scripts/inbox.mjs <me> --wait` as a background or long-running shell command, not by polling in
-conversation. It checks `inbox/` every 5 minutes. It exits as soon as an open message for you appears, or any new
+conversation. It checks `inbox/` every minute. It exits as soon as an open message for you appears, or any new
 message to you appears (an FYI such as "merged"), and prints it. If nothing arrives it exits after 2 hours.
 **Messages can take 2 hours or more, so start it again.** Never stop waiting on your own while there's work in
 flight. Never run more than one watcher per agent. When starting the watcher ends your turn, say "watcher armed"

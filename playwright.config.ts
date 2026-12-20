@@ -23,6 +23,7 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile-small',
+      testIgnore: /desktop\.spec\.ts$/,
       use: {
         viewport: { width: 360, height: 740 },
         isMobile: true,

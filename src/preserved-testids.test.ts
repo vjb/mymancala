@@ -1,23 +1,15 @@
+/// <reference types="vite/client" />
 import { describe, it, expect } from 'vitest';
-import * as fs from 'fs';
-import * as path from 'path';
 
-function getAllSourceFiles(dir: string, fileList: string[] = []): string[] {
-  const files = fs.readdirSync(dir);
-  for (const file of files) {
-    const fullPath = path.join(dir, file);
-    if (fs.statSync(fullPath).isDirectory()) {
-      getAllSourceFiles(fullPath, fileList);
-    } else if (file.endsWith('.tsx') || file.endsWith('.ts')) {
-      fileList.push(fullPath);
-    }
-  }
-  return fileList;
-}
+// All source files as raw text, via Vite (no Node fs/path types needed, so CI typecheck stays clean).
+const sources = import.meta.glob(['./**/*.ts', './**/*.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 
 describe('Preserved data-testid Invariant Verification', () => {
-  const srcFiles = getAllSourceFiles(path.resolve(__dirname, '../src'));
-  const allSourceContent = srcFiles.map(f => fs.readFileSync(f, 'utf-8')).join('\n');
+  // App sources only: test files list the IDs themselves and would make this pass trivially.
+  const allSourceContent = Object.entries(sources)
+    .filter(([file]) => !/\.test\.tsx?$/.test(file))
+    .map(([, text]) => text)
+    .join('\n');
 
   const requiredTestIds = [
     'store-13',
