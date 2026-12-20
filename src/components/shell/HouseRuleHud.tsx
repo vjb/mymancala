@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { kalahMatchRuleSet as rs, formatPitLabel, KALAH_P1_STORE, KALAH_P2_STORE } from '../../rules/kalah';
 import { freeTurnMoves, trapPits, exposedPits } from '../../match/insights';
 import { Player } from '../../rules/types';
@@ -16,6 +16,7 @@ interface HouseRuleHudProps {
 }
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+const INTRO_KEY = 'mancala_house_intro_v1';
 
 /** Compact house-rule HUD: lead now vs projected, free turns available, and your safety. */
 export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected, projectedExact, isGameOver, theme, currentSkin }) => {
@@ -34,14 +35,34 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
     };
   }, [board, me, opp]);
 
+  const [introSeen, setIntroSeen] = useState(() => {
+    try { return localStorage.getItem(INTRO_KEY) === '1'; } catch { return true; }
+  });
   if (isGameOver) return null;
   const cell = `p-2 rounded-xl border flex flex-col gap-0.5 min-w-0 ${
     currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]' : 'bg-black/30 border-white/10'
   }`;
   const label = `text-xs font-bold uppercase tracking-wide ${theme.cardTextMuted}`;
 
+  const intro = !introSeen && (
+    <div className={`${cell} flex-row items-start justify-between gap-2 col-span-3`} data-testid="house-rule-intro" role="note">
+      <span>
+        <strong>House rule:</strong> no captures. When your last stone lands in any pit (either side) and it then equals the
+        pit straight across, you go again. A store landing also gives another turn.
+      </span>
+      <button
+        onClick={() => { setIntroSeen(true); try { localStorage.setItem(INTRO_KEY, '1'); } catch { /* ignore */ } }}
+        className="shrink-0 px-2.5 min-h-[36px] rounded-lg border border-current font-bold"
+        aria-label="Got it, hide the house rule note"
+      >
+        Got it
+      </button>
+    </div>
+  );
+
   return (
     <section aria-label="House rule overview" data-testid="house-rule-hud" className="grid grid-cols-3 gap-1.5 sm:gap-2 text-xs">
+      {intro}
       <div className={cell}>
         <span className={label}>Lead</span>
         <span className="font-mono font-bold" data-testid="hud-lead">Now {signed(data.lead)}</span>
@@ -57,7 +78,7 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
       <div className={cell}>
         <span className={label}>Safety</span>
         <span data-testid="hud-safety">
-          {data.traps.length ? <span className="text-orange-300 font-bold">⚠ Trap: {data.traps.map(formatPitLabel).join(', ')}</span> : 'No traps'}
+          {data.traps.length ? <span className={`${currentSkin === 'porcelain' ? 'text-orange-800' : 'text-orange-300'} font-bold`}>⚠ Trap: {data.traps.map(formatPitLabel).join(', ')}</span> : 'No traps'}
         </span>
         <span className={theme.cardTextMuted}>Exposed {data.exposed}/6</span>
       </div>

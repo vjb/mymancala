@@ -63,9 +63,9 @@ test.describe('Interactive 8-Step Tutorial E2E Suite', () => {
     await expect(nextBtn).toBeEnabled();
     await nextBtn.click();
 
-    // Step 6: Capturing stones (interactive: click Pit 1, index 0)
-    await expect(page.locator('#tutorial-step-title')).toContainText('6. Capturing Stones');
-    await page.locator('[data-testid="tutorial-pit-0"]').click();
+    // Step 6 (house rule is the default variant): a match, interactive (click Pit 2, index 1; it lands making 2 = 2)
+    await expect(page.locator('#tutorial-step-title')).toContainText('6. The Matching House Rule');
+    await page.locator('[data-testid="tutorial-pit-1"]').click();
     await expect(nextBtn).toBeEnabled();
     await nextBtn.click();
 

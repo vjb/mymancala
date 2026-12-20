@@ -180,15 +180,17 @@ export function regretBySupport(events: readonly StatEvent[], n = 5): { coached:
 }
 
 /**
- * Next opponent: the weakest bot the player is expected to score at most 45% against (just above their level),
- * or the strongest bot when they've outgrown the ladder.
+ * Next opponent: the bot the player is expected to score closest to 45% against (a stretch, but winnable). Bot
+ * ratings are 350 apart, so "at most 45%" would jump a beginner from a 64% bot straight to a 19% one.
+ * `topped` when even the strongest bot is now comfortable (expected score above 55%).
  */
 export function suggestOpponent(rating: number, botRatings: Record<string, number>): { bot: string; expected: number; topped: boolean } {
-  const bots = Object.entries(botRatings).sort((a, b) => a[1] - b[1]);
   const expected = (r: number) => 1 / (1 + 10 ** ((r - rating) / 400));
-  for (const [bot, r] of bots) {
-    if (expected(r) <= 0.45) return { bot, expected: expected(r), topped: false };
-  }
-  const [bot, r] = bots[bots.length - 1];
-  return { bot, expected: expected(r), topped: true };
+  const bots = Object.entries(botRatings).sort((a, b) => a[1] - b[1]);
+  let best = bots[0];
+  for (const b of bots) if (Math.abs(expected(b[1]) - 0.45) < Math.abs(expected(best[1]) - 0.45)) best = b;
+  const strongest = bots[bots.length - 1];
+  const topped = best === strongest && expected(strongest[1]) > 0.55;
+  return { bot: best[0], expected: expected(best[1]), topped };
 }
+

@@ -2,17 +2,30 @@ import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { trapFocus } from '../../lib/a11y';
 import { SkinTheme, THEMES } from '../../theme';
+import { getHighlightStyle, HighlightKind } from '../board/highlights';
 
 interface HighlightLegendModalProps {
   isOpen: boolean;
   onClose: () => void;
   currentSkin: SkinTheme;
+  /** Show the Matching House Rule cues (and hide the capture entry). */
+  houseRule?: boolean;
 }
+
+/** House-rule cues, styled by the same function the board uses (so the legend never drifts from the board). */
+const HOUSE_CUES: { kind: HighlightKind; title: string; desc: string }[] = [
+  { kind: 'freeStore', title: 'Store turn (STORE, ⟳ on phones)', desc: 'This move ends in your store: you go again.' },
+  { kind: 'freeMatch', title: 'Match turn (MATCH, ⇄ on phones)', desc: "This move's last stone makes a pit equal to the one straight across (either side): you go again." },
+  { kind: 'match', title: 'Match while previewing (MATCH, =)', desc: 'During a preview: the landing pit that will match. Its partner across shows "=".' },
+  { kind: 'path', title: 'Sowing path', desc: 'During a preview: every pit the stones pass through.' },
+  { kind: 'trap', title: 'Trap (TRAP, ! on phones)', desc: 'Your pit is part of a match your opponent can make, and then they can land in their store: two extra turns for them.' },
+];
 
 export const HighlightLegendModal: React.FC<HighlightLegendModalProps> = ({
   isOpen,
   onClose,
-  currentSkin
+  currentSkin,
+  houseRule = false
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const theme = THEMES[currentSkin] || THEMES.walnut;
@@ -30,7 +43,7 @@ export const HighlightLegendModal: React.FC<HighlightLegendModalProps> = ({
 
   if (!isOpen) return null;
 
-  const items = [
+  const baseItems = [
     {
       title: 'Playable Pit',
       desc: 'Legal pit on your side with stones ready to sow.',
@@ -74,6 +87,15 @@ export const HighlightLegendModal: React.FC<HighlightLegendModalProps> = ({
       badge: { text: 'THREAT', color: 'bg-amber-500/30 text-amber-300 border-amber-500/50' }
     }
   ];
+  const items = houseRule
+    ? [
+        ...baseItems.filter((it) => !it.title.startsWith('Captured')),
+        ...HOUSE_CUES.map(({ kind, title, desc }) => {
+          const st = getHighlightStyle(kind, currentSkin);
+          return { title, desc, sampleClass: st.ringClass, badge: st.badge ? { text: st.badge.text, color: st.badge.color } : null };
+        }),
+      ]
+    : baseItems;
 
   return (
     <div

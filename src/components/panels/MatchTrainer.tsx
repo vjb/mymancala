@@ -278,7 +278,7 @@ const DrillSession: React.FC<{
         <span className="font-bold flex items-center gap-1.5"><Brain className="w-4 h-4 text-emerald-400" /> Drill: {side} to move. Find the best move.</span>
         <span className={theme.cardTextMuted}>{remaining} due</span>
       </div>
-      <p className={retry && !result ? 'text-amber-300 font-bold' : theme.cardTextMuted} aria-live="polite" data-testid="drill-prompt">
+      <p className={retry && !result ? `${currentSkin === 'porcelain' ? 'text-amber-800' : 'text-amber-300'} font-bold` : theme.cardTextMuted} aria-live="polite" data-testid="drill-prompt">
         {judging
           ? 'Checking your move…'
           : retry && !result
@@ -308,7 +308,7 @@ const DrillSession: React.FC<{
       {result && (
         <div className="flex flex-col gap-2" data-testid="drill-feedback" aria-live="polite">
           {result.correct ? (
-            <p className="flex items-center gap-1.5 font-bold text-emerald-400"><CheckCircle2 className="w-4 h-4" /> Correct. {formatDescriptiveLabel(result.chosen)} is as good as the best move.</p>
+            <p className={`flex items-center gap-1.5 font-bold ${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-400'}`}><CheckCircle2 className="w-4 h-4" /> Correct. {formatDescriptiveLabel(result.chosen)} is as good as the best move.</p>
           ) : result.close ? (
             <p className="flex items-start gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /><span><strong>Close.</strong> {formatDescriptiveLabel(result.best.pit)} (★) is about {result.chosenEval.scoreDiff.toFixed(1)} stones better.</span></p>
           ) : (

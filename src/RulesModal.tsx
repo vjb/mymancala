@@ -8,6 +8,8 @@ import { trapFocus } from './lib/a11y';
 import { CULTURAL_STORIES } from './stories';
 
 interface RulesModalProps {
+  /** Teach the Matching House Rule (no captures) instead of opposite captures. */
+  houseRule?: boolean;
   isOpen: boolean;
   onClose: () => void;
   currentSkin?: string;
@@ -16,6 +18,7 @@ interface RulesModalProps {
 }
 
 export const RulesModal: React.FC<RulesModalProps> = ({
+  houseRule = false,
   isOpen,
   onClose,
   currentSkin = 'walnut',
@@ -71,7 +74,7 @@ export const RulesModal: React.FC<RulesModalProps> = ({
                 </span>
               </h2>
               <p className="text-xs text-zinc-400">
-                {t('rules.subtitle')}
+                {t(houseRule ? 'rules.subtitleHouse' : 'rules.subtitle')}
               </p>
             </div>
           </div>
@@ -222,13 +225,13 @@ export const RulesModal: React.FC<RulesModalProps> = ({
             </div>
             <div>
               <div className="font-bold text-sm text-zinc-100 flex items-center gap-1.5">
-                <span>{t('rules.captureTitle')}</span>
+                <span>{t(houseRule ? 'rules.houseTitle' : 'rules.captureTitle')}</span>
                 <span className="text-xs bg-rose-500/20 text-rose-300 border border-rose-500/40 px-2 py-0.5 rounded-full font-bold whitespace-nowrap">
-                  {t('rules.captureBadge')}
+                  {t(houseRule ? 'rules.houseBadge' : 'rules.captureBadge')}
                 </span>
               </div>
               <p className="text-zinc-300 mt-1 leading-relaxed">
-                {t('rules.captureBody')}
+                {t(houseRule ? 'rules.houseBody' : 'rules.captureBody')}
               </p>
             </div>
           </div>

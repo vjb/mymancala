@@ -95,8 +95,8 @@ function MancalaGame() {
   const handleSelectProfile = (profile: AudienceProfile) => {
     try { localStorage.setItem(ONBOARDING_STORAGE_KEY, profile); } catch {}
     setAudienceOpen(false);
-    const presets: Record<AudienceProfile, any> = { kid: 'justPlay', casual: 'hints', learner: 'coach', analyst: 'full' };
-    if (presets[profile]) setLenses(applyPreset(presets[profile]));
+    const presets: Record<AudienceProfile, any> = { kid: 'coach', casual: 'hints', learner: 'coach', analyst: 'full' }; // kid: coach + big targets + tap-twice, as its card promises
+    if (presets[profile]) setLenses(applyPreset(presets[profile])); if (profile === 'kid') { settings.setBigMode(true); settings.setTapTwice(true); }
   };
 
   const game = useGame({
@@ -280,7 +280,7 @@ function MancalaGame() {
         currentSkin={currentSkin} gameReviewData={gameReviewData} colorblindSafe={colorblindSafe}
         onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => setMobileTab('analysis')}
         diagResults={diagResults} isDiagRunning={isDiagRunning} handleRunDiagnostics={handleRunDiagnostics}
-        handleSelectProfile={handleSelectProfile} theme={theme}
+        handleSelectProfile={handleSelectProfile} theme={theme} houseRule={Boolean(game.state.rules.matchFreeTurn)}
       />
 
       <footer className={`hidden sm:block border-t ${theme.headerBorder} py-3 px-4 text-center text-xs ${theme.cardTextMuted} transition-colors`}>

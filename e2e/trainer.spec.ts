@@ -19,8 +19,8 @@ test.describe('M2 Trainer & Exact Solver E2E Tests', () => {
     await expect(drillsTab).toBeVisible();
     await drillsTab.click();
 
-    // Verify DrillView renders
-    const drillView = page.locator('[data-testid="drill-view"]');
+    // House-rule games (the default) show the trainer in the Drills tab
+    const drillView = page.locator('[data-testid="match-trainer"]');
     await expect(drillView).toBeVisible();
 
     // Switch back to Candidate Moves
@@ -60,5 +60,30 @@ test.describe('M2 Trainer & Exact Solver E2E Tests', () => {
       await expect(modal.getByText('Mistake', { exact: true })).toBeVisible();
       await expect(modal.getByText('Blunder', { exact: true })).toBeVisible();
     }
+  });
+
+  test('house-rule drill loop: due badge, no-hint drill, feedback', async ({ page }) => {
+    // One mistake logged 20 minutes ago: past its 10-minute first review, so it is due now.
+    await page.addInitScript(() => {
+      const t = Date.now() - 20 * 60_000;
+      const position = [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0];
+      localStorage.setItem('mancala_events_v1', JSON.stringify([
+        { id: 'm1', t, device: 'e2e', v: 1, type: 'mistake_logged', position, turn: 0, played: 5, best: 2, regret: 5, exact: false, tags: ['missed_chain'] },
+      ]));
+    });
+    await page.reload();
+    await expect(page.locator('[data-testid="drills-due-badge"]')).toHaveText('1');
+
+    await page.locator('[data-testid="bottom-analysis-btn"]').click();
+    await page.locator('[data-testid="tab-drills"]').click();
+    await expect(page.locator('[data-testid="leak-summary"]')).toContainText('Missed longer runs');
+    const session = page.locator('[data-testid="drill-session"]');
+    await expect(session).toBeVisible();
+
+    // Answer with the blunder (South Pit 6): first a "try once more", then the reveal on the second miss.
+    await session.locator('[data-testid="pit-5"]').click();
+    await expect(page.locator('[data-testid="drill-prompt"]')).toContainText('Try once more', { timeout: 5000 });
+    await session.locator('[data-testid="pit-5"]').click();
+    await expect(page.locator('[data-testid="drill-feedback"]')).toContainText('Best was', { timeout: 5000 });
   });
 });

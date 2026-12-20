@@ -355,7 +355,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
           });
           setShowCoachDetails(false);
           haptics.blunder();
-          triggerBotDialogue('player_blunder');
+          // No bot taunt here: the coach is teaching this moment, and a roast over it undercuts the lesson.
           isMoveLocked.current = false;
           return;
         }

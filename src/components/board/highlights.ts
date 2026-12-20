@@ -117,15 +117,32 @@ export interface HighlightStyle {
 
 const SHORT_BADGE: Partial<Record<HighlightKind, string>> = {
   landing: '↓', captured: '✕', best: '★', lastMove: '•', threat: '!',
-  match: '=', matchPartner: '=', trap: '!', freeStore: '⟳', freeMatch: '=',
+  // freeMatch (at rest: "this move makes a match") gets its own glyph so "=" only ever means a matched pair.
+  match: '=', matchPartner: '=', trap: '!', freeStore: '⟳', freeMatch: '⇄',
 };
 
 /**
  * Returns Tailwind styling tokens for a given HighlightKind.
  */
+/** Light theme (Clay/porcelain): dark text on pale chips so every badge clears WCAG AA contrast. */
+const LIGHT_BADGE: Partial<Record<HighlightKind, string>> = {
+  match: 'bg-lime-100 text-lime-900 border-lime-700 font-extrabold',
+  matchPartner: 'bg-lime-100 text-lime-900 border-lime-700 font-extrabold',
+  trap: 'bg-orange-100 text-orange-900 border-orange-700 font-bold',
+  freeStore: 'bg-amber-100 text-amber-900 border-amber-700 font-bold',
+  freeMatch: 'bg-lime-100 text-lime-900 border-lime-700 font-bold',
+  landing: 'bg-emerald-100 text-emerald-900 border-emerald-700',
+  captured: 'bg-rose-100 text-rose-900 border-rose-700',
+  best: 'bg-emerald-100 text-emerald-900 border-emerald-700 font-bold',
+  lastMove: 'bg-stone-100 text-stone-900 border-stone-600',
+  threat: 'bg-amber-100 text-amber-900 border-amber-700',
+};
+
 export function getHighlightStyle(kind: HighlightKind, skin = 'walnut'): HighlightStyle {
   const style = baseHighlightStyle(kind, skin);
-  return style.badge ? { ...style, badge: { ...style.badge, short: SHORT_BADGE[kind] ?? style.badge.text } } : style;
+  if (!style.badge) return style;
+  const color = skin === 'porcelain' ? LIGHT_BADGE[kind] ?? style.badge.color : style.badge.color;
+  return { ...style, badge: { ...style.badge, color, short: SHORT_BADGE[kind] ?? style.badge.text } };
 }
 
 function baseHighlightStyle(kind: HighlightKind, skin: string): HighlightStyle {

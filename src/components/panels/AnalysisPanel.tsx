@@ -4,6 +4,7 @@ import { EvaluatedMove, RulesConfig } from '../../engine';
 import { MatchStats } from '../../game/gameTypes';
 import { BoardLayout } from '../../rules/types';
 import { generateTacticalExplanation } from '../../tactics';
+import { explainHouseRuleMove } from '../../match/explain';
 import { SkinTheme } from '../../theme';
 import { PVDisplay } from './PVDisplay';
 import { DrillView } from './DrillView';
@@ -273,7 +274,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           analysisResults.map((move, idx) => {
             const isExpanded = expandedPit === move.pit;
             const explanation = isExpanded && analysisResults[0]
-              ? generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules)
+              ? (rules.matchFreeTurn
+                  ? explainHouseRuleMove(board, currentPlayer, move, analysisResults[0])
+                  : generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules))
               : null;
 
             return (
@@ -422,7 +425,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               analysisResults.map((move, idx) => {
                 const isExpanded = expandedPit === move.pit;
                 const explanation = isExpanded && analysisResults[0]
-                  ? generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules)
+                  ? (rules.matchFreeTurn
+                  ? explainHouseRuleMove(board, currentPlayer, move, analysisResults[0])
+                  : generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules))
                   : null;
 
                 return (

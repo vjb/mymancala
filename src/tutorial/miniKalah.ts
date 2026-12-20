@@ -27,7 +27,7 @@ export interface MiniMoveResult {
   lastLanding: number;
 }
 
-export function applyMiniMove(s: MiniBoardState, pit: number): MiniMoveResult {
+export function applyMiniMove(s: MiniBoardState, pit: number, houseRule = false): MiniMoveResult {
   const board = [...s.board];
   let stones = board[pit];
   board[pit] = 0;
@@ -52,8 +52,15 @@ export function applyMiniMove(s: MiniBoardState, pit: number): MiniMoveResult {
     earnedFreeTurn = true;
   }
 
-  // Opposite capture if landed in empty pit on own side
+  // Matching House Rule: last stone in ANY pit (either side) that now equals the pit across: another turn.
+  if (houseRule && !earnedFreeTurn && lastLanding !== MINI_P1_STORE && lastLanding !== MINI_P2_STORE
+      && board[lastLanding] > 0 && board[lastLanding] === board[miniOppositePit(lastLanding)]) {
+    earnedFreeTurn = true;
+  }
+
+  // Opposite capture if landed in empty pit on own side (plain Kalah only)
   if (
+    !houseRule &&
     s.turn === 0 &&
     (MINI_P1_PITS as readonly number[]).includes(lastLanding) &&
     board[lastLanding] === 1
@@ -185,3 +192,20 @@ export const TUTORIAL_STEPS: TutorialStepConfig[] = [
     allowedMovePit: null
   }
 ];
+
+/** House-rule tutorial: step 6 teaches the match instead of captures. */
+export const TUTORIAL_HOUSE_STEP6: TutorialStepConfig = {
+  step: 6,
+  titleKey: 'tutorial.house6.title',
+  descKey: 'tutorial.house6.desc',
+  actionKey: 'tutorial.house6.action',
+  successKey: 'tutorial.house6.success',
+  // Pit 2 (index 1) has 1 stone: it lands on Pit 3 (index 2), making 2, the same as the pit across (index 4).
+  initialBoard: [0, 1, 1, 0, 2, 1, 1, 0],
+  allowedMovePit: 1,
+  expectedOutcome: { freeTurn: true },
+};
+
+export function tutorialSteps(houseRule: boolean): TutorialStepConfig[] {
+  return houseRule ? TUTORIAL_STEPS.map((s) => (s.step === 6 ? TUTORIAL_HOUSE_STEP6 : s)) : TUTORIAL_STEPS;
+}

@@ -213,12 +213,13 @@ export const PitButton: React.FC<PitButtonProps> = ({
       } ${highlightStyle.ringClass}`}
     >
       {/* Pit Header & Single Highlight Badge */}
-      <div className={`flex items-center justify-between w-full text-xs font-mono ${theme.cardTextMuted}`}>
-        <span className={`font-bold ${highlightStyle.badge ? 'hidden sm:inline' : ''}`}>{label}</span>
+      <div className={`flex items-center justify-between gap-0.5 w-full text-xs font-mono ${theme.cardTextMuted}`}>
+        {/* The pit number always stays visible: the coach, HUD and drills all refer to pits by number. */}
+        <span className="font-bold">{label}</span>
 
         {highlightStyle.badge && (
           <span
-            className={`px-1 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border mx-auto sm:mx-0 leading-none ${highlightStyle.badge.color}`}
+            className={`px-0.5 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border leading-none ${highlightStyle.badge.color}`}
             aria-hidden="true"
           >
             <span className="sm:hidden">{highlightStyle.badge.short ?? highlightStyle.badge.text}</span>

@@ -4,6 +4,8 @@ import { BotPersona } from '../bots';
 import { P1_STORE, P2_STORE } from '../engine';
 import { formatDescriptiveLabel } from '../rules/kalah';
 import { loadRatingProfile, calculateRatingDelta, BOT_RATINGS } from '../trainer/rating';
+import { loadEvents } from '../stats/events';
+import { ratingFromEvents } from '../stats/derive';
 
 export function computeGameReviewData(state: GameStateRecord, activeBot: BotPersona): GameReviewData {
   const p1Moves = state.gameMovesHistory.filter(m => m.player === 0);
@@ -19,14 +21,25 @@ export function computeGameReviewData(state: GameStateRecord, activeBot: BotPers
   const p2Acc = calcAcc(p2Moves);
 
   // Persistent Elo rating ladder integration
-  const ratingProfile = loadRatingProfile();
   const botRating = BOT_RATINGS[activeBot.id.toLowerCase()] || (800 + activeBot.depth * 130);
   let ratingDelta = 0;
-  if (state.gameMode === 'pve' && state.isGameOver) {
-    const outcome: 1 | 0.5 | 0 = state.winner === 0 ? 1 : state.winner === 1 ? 0 : 0.5;
-    ratingDelta = calculateRatingDelta(ratingProfile.rating, botRating, outcome, ratingProfile.gamesPlayed);
+  let p1Elo: number;
+  if (state.rules.matchFreeTurn) {
+    // House rule: the rating lives in the event log (same number the trainer shows, synced across devices).
+    const events = loadEvents();
+    const after = ratingFromEvents(events, BOT_RATINGS).rating;
+    const lastGame = events.map((e) => e.type).lastIndexOf('game_finished');
+    const before = lastGame >= 0 ? ratingFromEvents(events.slice(0, lastGame), BOT_RATINGS).rating : after;
+    p1Elo = after;
+    if (state.gameMode === 'pve' && state.isGameOver) ratingDelta = after - before;
+  } else {
+    const ratingProfile = loadRatingProfile();
+    if (state.gameMode === 'pve' && state.isGameOver) {
+      const outcome: 1 | 0.5 | 0 = state.winner === 0 ? 1 : state.winner === 1 ? 0 : 0.5;
+      ratingDelta = calculateRatingDelta(ratingProfile.rating, botRating, outcome, ratingProfile.gamesPlayed);
+    }
+    p1Elo = ratingProfile.rating;
   }
-  const p1Elo = ratingProfile.rating;
   const p2Elo = botRating;
 
   const countGrades = (moves: MoveRecord[]) => ({

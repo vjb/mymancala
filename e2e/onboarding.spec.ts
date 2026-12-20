@@ -16,7 +16,7 @@ test.describe('First-Run Onboarding Flow', () => {
     await expect(page.locator('[data-testid="audience-profile-learner"]')).toBeVisible();
     await expect(page.locator('[data-testid="audience-profile-analyst"]')).toBeVisible();
 
-    // Select "kid" profile -> sets justPlay preset and closes modal
+    // Select "kid" profile -> friendly coach, big targets, tap-twice; modal closes
     await page.locator('[data-testid="audience-profile-kid"]').click();
     await expect(modal).not.toBeVisible();
 

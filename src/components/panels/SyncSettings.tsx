@@ -42,7 +42,7 @@ export const SyncSettings: React.FC<{ mutedClass: string }> = ({ mutedClass }) =
           {LABEL[state.status]}{connected && state.status !== 'syncing' ? ` · last ${ago(state.lastSynced)}` : ''}
         </span>
       </div>
-      {state.message && <p className="text-amber-300" role="status">{state.message}</p>}
+      {state.message && <p className="font-bold" role="status">⚠ {state.message}</p>}
       {connected ? (
         <div className="flex gap-2">
           <button data-testid="sync-now" onClick={() => syncNow()} className="flex-1 min-h-[44px] rounded-xl border border-white/15 bg-white/10 font-bold flex items-center justify-center gap-1.5">
