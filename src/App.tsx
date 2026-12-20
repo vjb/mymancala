@@ -203,7 +203,7 @@ function MancalaGame() {
                 setHoveredPit={game.setHoveredPit} tutorWarning={game.tutorWarning}
                 lastMovedPit={game.state.lastMovedPit} gameMode={game.state.gameMode}
                 onPitClick={game.handlePitClick} onSandboxAdjust={game.handleSandboxPitAdjust}
-                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice}
+                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview}
               />
             </div>
 

@@ -31,6 +31,15 @@ interface PitButtonProps {
   tapTwice?: boolean;
   isCurrentTurn?: boolean;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  /** Matching House Rule cues (see highlights.ts). */
+  cues?: {
+    previewPathPits?: readonly number[];
+    previewIsMatch?: boolean;
+    previewMatchPartner?: number | null;
+    isTrap?: boolean;
+    freeTurnKind?: 'store' | 'match' | null;
+    showFreeTurns?: boolean;
+  };
 }
 
 export const PitButton: React.FC<PitButtonProps> = ({
@@ -56,7 +65,8 @@ export const PitButton: React.FC<PitButtonProps> = ({
   bigMode = false,
   tapTwice = false,
   isCurrentTurn = true,
-  onKeyDown
+  onKeyDown,
+  cues
 }) => {
   const { t } = useTranslation();
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -151,11 +161,18 @@ export const PitButton: React.FC<PitButtonProps> = ({
     isBestMove,
     isOpponentThreat,
     lastMovedPit,
-    isLastMoveActive: Boolean(lastMovedPit === pitIndex && !animatingState)
+    isLastMoveActive: Boolean(lastMovedPit === pitIndex && !animatingState),
+    ...cues
   });
 
   const highlightStyle = getHighlightStyle(highlightKind, currentSkin);
 
+  // Screen readers hear the same house-rule cue that sighted players see on the badge.
+  const cueKey =
+    highlightKind === 'freeStore' ? 'cue.freeStore'
+    : highlightKind === 'freeMatch' ? 'cue.freeMatch'
+    : highlightKind === 'trap' ? 'cue.trap'
+    : null;
   const ariaLabel = getPitAriaLabel(
     pitIndex,
     stones,
@@ -165,7 +182,7 @@ export const PitButton: React.FC<PitButtonProps> = ({
     isCurrentTurn,
     tapTwice,
     t
-  );
+  ) + (cueKey ? `, ${t(cueKey)}` : '');
 
   const isSown = animatingState?.currentPit === pitIndex && animatingState.phase === 'sow';
   const isCaptured = animatingState?.phase === 'capture' && animatingState.capturedPit === pitIndex;

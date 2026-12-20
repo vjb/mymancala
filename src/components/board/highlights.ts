@@ -13,7 +13,14 @@ export type HighlightKind =
   | 'captured'    // Crimson pulse: opponent pit captured during preview
   | 'best'        // Gold star badge + emerald ring: engine top pick (lens gated)
   | 'threat'      // Dashed amber ring: opponent pit holding tactical threat (lens gated)
-  | 'lastMove';   // Faint dashed white ring: pit played on prior turn (fades in 2.5s)
+  | 'lastMove'    // Faint dashed white ring: pit played on prior turn (fades in 2.5s)
+  // Matching House Rule cues
+  | 'path'        // Pit a previewed sowing passes through
+  | 'match'       // Preview landing pit that makes a match (another turn)
+  | 'matchPartner'// The opposite pit it matches
+  | 'trap'        // Your pit the opponent can match against and then hit their store
+  | 'freeStore'   // Legal pit whose move ends in your store (another turn)
+  | 'freeMatch';  // Legal pit whose move ends in a match (another turn)
 
 export interface PitHighlightContext {
   pitIndex: number;
@@ -38,6 +45,16 @@ export interface PitHighlightContext {
   // Last move tracking
   lastMovedPit: number | null;
   isLastMoveActive: boolean; // true if within 2500ms and not dismissed
+
+  // Matching House Rule cues (all optional so other variants are unaffected)
+  previewPathPits?: readonly number[];
+  previewIsMatch?: boolean;
+  previewMatchPartner?: number | null;
+  /** Trap pits: after the previewed move while previewing, otherwise right now. */
+  isTrap?: boolean;
+  /** Free-turn kind of this pit's move, if legal (shown when free-turn cues are on). */
+  freeTurnKind?: 'store' | 'match' | null;
+  showFreeTurns?: boolean;
 }
 
 /**
@@ -51,14 +68,27 @@ export function getPitHighlight(ctx: PitHighlightContext): HighlightKind {
   // 1. PREVIEW PRECEDENCE (Active hover or 350ms touch preview)
   if (ctx.previewSourcePit !== null) {
     if (ctx.pitIndex === ctx.previewSourcePit) return 'preview';
-    if (ctx.pitIndex === ctx.previewLandingPit) return 'landing';
+    if (ctx.pitIndex === ctx.previewLandingPit) return ctx.previewIsMatch ? 'match' : 'landing';
     if (ctx.pitIndex === ctx.previewCapturedPit) return 'captured';
+    if (ctx.previewIsMatch && ctx.pitIndex === ctx.previewMatchPartner) return 'matchPartner';
+    if (ctx.showThreats && ctx.isTrap) return 'trap';
+    if (ctx.previewPathPits?.includes(ctx.pitIndex)) return 'path';
     return 'none';
   }
 
   // 2. BEST MOVE PRECEDENCE
   if (ctx.showBestMove && ctx.isBestMove && !ctx.isGameOver) {
     return 'best';
+  }
+
+  // 2b. TRAP: your pit the opponent can match against and then hit their store
+  if (ctx.showThreats && ctx.isTrap && !ctx.isGameOver) {
+    return 'trap';
+  }
+
+  // 2c. FREE TURN CUES on legal pits (house rule)
+  if (ctx.showFreeTurns && ctx.isLegal && ctx.freeTurnKind && !ctx.isGameOver) {
+    return ctx.freeTurnKind === 'store' ? 'freeStore' : 'freeMatch';
   }
 
   // 3. LAST MOVE PRECEDENCE (prior move source, expires in 2.5s)
@@ -127,6 +157,33 @@ export function getHighlightStyle(kind: HighlightKind, skin = 'walnut'): Highlig
           ringClass: 'ring-2 ring-yellow-400 hover:ring-4 hover:ring-yellow-300',
           badge: null
         };
+      case 'path':
+        return { ringClass: 'ring-2 ring-dotted ring-cyan-300 bg-cyan-950/60', badge: null };
+      case 'match':
+        return {
+          ringClass: 'ring-4 ring-double ring-lime-300 bg-lime-400/30',
+          badge: { text: 'MATCH', color: 'bg-black text-lime-300 border border-lime-300 font-extrabold' }
+        };
+      case 'matchPartner':
+        return {
+          ringClass: 'ring-4 ring-double ring-lime-300',
+          badge: { text: '=', color: 'bg-black text-lime-300 border border-lime-300 font-extrabold' }
+        };
+      case 'trap':
+        return {
+          ringClass: 'ring-4 ring-dashed ring-orange-400 bg-orange-500/20',
+          badge: { text: 'TRAP', color: 'bg-black text-orange-300 border border-dashed border-orange-400 font-extrabold' }
+        };
+      case 'freeStore':
+        return {
+          ringClass: 'ring-2 ring-yellow-300',
+          badge: { text: 'STORE', color: 'bg-black text-yellow-200 border border-yellow-300 font-bold' }
+        };
+      case 'freeMatch':
+        return {
+          ringClass: 'ring-2 ring-lime-300',
+          badge: { text: 'MATCH', color: 'bg-black text-lime-200 border border-lime-300 font-bold' }
+        };
       case 'none':
       default:
         return {
@@ -171,6 +228,33 @@ export function getHighlightStyle(kind: HighlightKind, skin = 'walnut'): Highlig
       return {
         ringClass: 'ring-1 ring-amber-400/40 hover:ring-amber-400/80 hover:bg-amber-500/10',
         badge: null
+      };
+    case 'path':
+      return { ringClass: 'ring-1 ring-dotted ring-sky-400/70 bg-sky-500/10', badge: null };
+    case 'match':
+      return {
+        ringClass: 'ring-2 ring-double ring-lime-400 bg-lime-500/20 shadow-[0_0_18px_rgba(163,230,53,0.55)]',
+        badge: { text: 'MATCH', color: 'bg-lime-500/30 text-lime-200 border-lime-400/60 font-extrabold' }
+      };
+    case 'matchPartner':
+      return {
+        ringClass: 'ring-2 ring-double ring-lime-400/80',
+        badge: { text: '=', color: 'bg-lime-500/30 text-lime-200 border-lime-400/60 font-extrabold' }
+      };
+    case 'trap':
+      return {
+        ringClass: 'ring-2 ring-dashed ring-orange-500/80 bg-orange-500/10',
+        badge: { text: 'TRAP', color: 'bg-orange-500/30 text-orange-200 border-orange-500/60 font-bold' }
+      };
+    case 'freeStore':
+      return {
+        ringClass: 'ring-1 ring-amber-300/70',
+        badge: { text: 'STORE', color: 'bg-amber-500/25 text-amber-200 border-amber-400/50 font-bold' }
+      };
+    case 'freeMatch':
+      return {
+        ringClass: 'ring-1 ring-lime-400/70',
+        badge: { text: 'MATCH', color: 'bg-lime-500/25 text-lime-200 border-lime-400/50 font-bold' }
       };
     case 'none':
     default:

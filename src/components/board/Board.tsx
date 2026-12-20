@@ -1,6 +1,8 @@
-import React, { useCallback } from 'react';
-import { P1_STORE, P2_STORE, EvaluatedMove, MoveSimulationResult } from '../../engine';
-import { kalahRuleSet } from '../../rules';
+import React, { useCallback, useMemo } from 'react';
+import { P1_STORE, P2_STORE, EvaluatedMove, MoveSimulationResult, RulesConfig } from '../../engine';
+import { kalahRuleSet, kalahMatchRuleSet, oppositePit, pitsForPlayer } from '../../rules';
+import { freeTurnKind, trapPits } from '../../match/insights';
+import { Player } from '../../rules/types';
 import { AnimatingState, TutorWarning } from '../../game/gameTypes';
 import { SkinTheme } from '../../theme';
 import { PitButton } from './PitButton';
@@ -29,6 +31,10 @@ interface BoardProps {
   currentSkin: SkinTheme;
   bigMode?: boolean;
   tapTwice?: boolean;
+  /** Rules in play; Matching House Rule cues appear only for kalah-match. */
+  rules?: RulesConfig;
+  /** Free-turn chips and preview cues (the "Sowing Path Preview" lens). */
+  showFreeTurns?: boolean;
 }
 
 export const Board: React.FC<BoardProps> = ({
@@ -51,9 +57,56 @@ export const Board: React.FC<BoardProps> = ({
   theme,
   currentSkin,
   bigMode = false,
-  tapTwice = false
+  tapTwice = false,
+  rules,
+  showFreeTurns = false
 }) => {
   const { t } = useTranslation();
+
+  // Matching House Rule cues, computed once per render for the whole board.
+  const houseRule = Boolean(rules?.matchFreeTurn);
+  const cueData = useMemo(() => {
+    if (!houseRule || isGameOver || animatingState) return null;
+    const me = currentPlayer as Player;
+    const state = { board: displayBoard, turn: me, over: false };
+    const freeTurns = new Map<number, 'store' | 'match' | null>();
+    for (const p of pitsForPlayer(me)) {
+      if (displayBoard[p] > 0) freeTurns.set(p, freeTurnKind(kalahMatchRuleSet, state, p));
+    }
+    // While previewing, traps are what the previewed move would leave; otherwise what exists now.
+    const trapBoard = hoverPreview ? hoverPreview.newBoard : displayBoard;
+    // A move that earns another turn gives the opponent no immediate reply, so it leaves no trap yet.
+    const traps = new Set(hoverPreview?.earnedFreeTurn ? [] : trapPits(kalahMatchRuleSet, trapBoard, me));
+    const isMatch = Boolean(
+      hoverPreview && hoverPreview.earnedFreeTurn && hoverPreview.lastLanding !== (me === 0 ? P1_STORE : P2_STORE)
+    );
+    return {
+      freeTurns,
+      traps,
+      previewIsMatch: isMatch,
+      previewMatchPartner: isMatch && hoverPreview ? oppositePit(hoverPreview.lastLanding) : null,
+      previewPathPits: hoverPreview ? hoverPreview.path.slice(0, -1) : [],
+    };
+  }, [houseRule, isGameOver, animatingState, currentPlayer, displayBoard, hoverPreview]);
+
+  const cuesFor = (pitIndex: number) =>
+    cueData
+      ? {
+          previewPathPits: cueData.previewPathPits,
+          previewIsMatch: cueData.previewIsMatch,
+          previewMatchPartner: cueData.previewMatchPartner,
+          isTrap: cueData.traps.has(pitIndex),
+          freeTurnKind: cueData.freeTurns.get(pitIndex) ?? null,
+          showFreeTurns,
+        }
+      : undefined;
+
+  // One plain-language line describing the previewed move's outcome (fixed height: no layout shift).
+  const previewOutcome = hoverPreview && houseRule
+    ? `${hoverPreview.earnedFreeTurn ? (cueData?.previewIsMatch ? t('preview.match') : t('preview.store')) : t('preview.end')}${
+        cueData && cueData.traps.size > 0 ? ` · ${t('preview.trapWarning')}` : ''
+      }`
+    : null;
   const northPits = [12, 11, 10, 9, 8, 7];
   const southPits = [0, 1, 2, 3, 4, 5];
 
@@ -124,6 +177,7 @@ export const Board: React.FC<BoardProps> = ({
                   tapTwice={tapTwice}
                   isCurrentTurn={currentPlayer === 1}
                   onKeyDown={(e) => handlePitKeyDown(pitIndex, e)}
+                  cues={cuesFor(pitIndex)}
                   onClick={() => {
                     if (gameMode === 'sandbox') onSandboxAdjust(pitIndex, 1);
                     else if (isLegal) onPitClick(pitIndex);
@@ -138,7 +192,11 @@ export const Board: React.FC<BoardProps> = ({
 
           {/* Center Inlay & Dynamic Flow Indicator */}
           <div className="flex items-center justify-between px-3 py-1 text-xs font-mono font-semibold min-h-[22px]">
-            {hoverPreview ? (
+            {previewOutcome ? (
+              <span data-testid="preview-outcome" className="w-full text-center text-amber-200 font-bold" aria-live="polite">
+                {previewOutcome}
+              </span>
+            ) : hoverPreview ? (
               <>
                 <span className="text-amber-400/90 animate-pulse">{t('board.ccwFlow')}</span>
                 <span className="text-emerald-400/90 animate-pulse">{t('board.ownStorePoints')}</span>
@@ -180,6 +238,7 @@ export const Board: React.FC<BoardProps> = ({
                   tapTwice={tapTwice}
                   isCurrentTurn={currentPlayer === 0}
                   onKeyDown={(e) => handlePitKeyDown(pitIndex, e)}
+                  cues={cuesFor(pitIndex)}
                   onClick={() => {
                     if (gameMode === 'sandbox') onSandboxAdjust(pitIndex, 1);
                     else if (isLegal) onPitClick(pitIndex);
