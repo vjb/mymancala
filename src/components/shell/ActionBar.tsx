@@ -47,7 +47,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={onUndo}
           disabled={!canUndo || isAiThinking}
           title={canUndo ? "Take back last move" : "No moves to undo"}
-          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 min-h-[44px] rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             canUndo && !isAiThinking
               ? currentSkin === 'porcelain'
                 ? 'bg-stone-100 hover:bg-stone-200 text-[#2c2723] border-[#d8cfbe] active:scale-95'
@@ -63,7 +63,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={onToggleHints}
           data-testid="action-hint-toggle"
           title={showHints ? "Hide move hints" : "Show move hints"}
-          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 min-h-[44px] rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             showHints
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-[0_0_12px_rgba(245,158,11,0.25)]'
               : currentSkin === 'porcelain'
@@ -82,7 +82,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={onOpenBotModal}
           data-testid="action-bot-select-btn"
           title="Change AI Opponent Persona"
-          className={`flex items-center gap-1.5 px-3 py-1 sm:py-1.5 rounded-xl border text-xs font-semibold transition active:scale-95 ${
+          className={`flex items-center gap-1.5 px-3 py-1 sm:py-1.5 min-h-[44px] rounded-xl border text-xs font-semibold transition active:scale-95 ${
             currentSkin === 'porcelain'
               ? 'bg-stone-100 hover:bg-stone-200 border-[#d8cfbe] text-[#2c2723]'
               : currentSkin === 'high-contrast'
@@ -95,7 +95,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           <span className="text-xs opacity-60 underline ml-0.5 hidden xs:inline">Change</span>
         </button>
       ) : (
-        <div className={`hidden sm:flex items-center gap-2 px-3 py-1 rounded-xl border text-xs font-semibold ${
+        <div className={`hidden sm:flex items-center gap-2 px-3 py-1 min-h-[44px] rounded-xl border text-xs font-semibold ${
           currentSkin === 'porcelain'
             ? 'bg-stone-100 border-[#d8cfbe] text-[#2c2723]'
             : currentSkin === 'high-contrast'
@@ -115,7 +115,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={() => setConfirmResetOpen(true)}
           data-testid="action-new-game-btn"
           title="Start a new game"
-          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 min-h-[44px] rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             currentSkin === 'porcelain'
               ? 'bg-stone-200 hover:bg-stone-300 text-stone-800 border-stone-300'
               : 'bg-white/10 hover:bg-rose-500/20 hover:border-rose-500/40 text-stone-300 hover:text-rose-200 border-white/15'

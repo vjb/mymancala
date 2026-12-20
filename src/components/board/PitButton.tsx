@@ -197,8 +197,10 @@ export const PitButton: React.FC<PitButtonProps> = ({
       tabIndex={0}
       onKeyDown={onKeyDown}
       onClick={onClick}
-      onMouseEnter={onHover}
-      onMouseLeave={onLeave}
+      // Hover preview only for a real mouse: touch browsers fire synthetic mouseenter after taps (e.g. on a modal
+      // card above the board), which left a stuck preview hiding the resting cues (Gemini playtest L1).
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') onHover(); }}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') onLeave(); }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}

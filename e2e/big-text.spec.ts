@@ -24,5 +24,9 @@ for (const scale of ['L', 'XL'] as const) {
       expect(b!.x + b!.width, `${id} is cut off`).toBeLessThanOrEqual(360);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // The fixed bottom tray must not cover South's pit counts without scrolling (Gemini playtest L5).
+    const count = await page.locator('[data-testid="pit-count-0"]').boundingBox();
+    const tray = await page.locator('[data-testid="bottom-tray"]').boundingBox();
+    expect(count!.y + count!.height, 'South counts hidden under the bottom tray').toBeLessThanOrEqual(tray!.y);
   });
 }

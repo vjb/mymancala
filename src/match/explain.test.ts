@@ -41,4 +41,16 @@ describe('house-rule coach explanations', () => {
       expect(JSON.stringify(x)).not.toMatch(/captur/i);
     }
   });
+
+  it('red team A: never blames a trap the best move would leave too', () => {
+    const board = [1, 0, 0, 2, 5, 0, 14, 1, 0, 4, 2, 0, 2, 17];
+    const x = explainHouseRuleMove(board, 1, ev(10, { scoreDiff: 3.3 }), ev(12, { score: 1 }));
+    expect(x.summary).not.toMatch(/as a trap/);
+  });
+
+  it('red team: chain claims follow the engine line, not a greedy run it rejects', () => {
+    const board = [4, 4, 2, 0, 1, 0, 7, 6, 1, 4, 5, 6, 0, 8];
+    const x = explainHouseRuleMove(board, 1, ev(7, { scoreDiff: 2.9, pv: [7] }), ev(9, { score: 1, pv: [9, 8, 0, 12] }));
+    expect(x.summary).not.toMatch(/run of 9/);
+  });
 });

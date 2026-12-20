@@ -39,6 +39,8 @@ interface AnalysisPanelProps {
   isExact?: boolean;
   /** House-rule trainer: start a game against this bot. */
   onChallengeBot?: (botId: string) => void;
+  /** False on the bot's turn: its candidate moves are shown, but they must not be playable by the human. */
+  canPlay?: boolean;
 }
 
 export const OPEN_DRILLS_EVENT = 'mancala-open-drills';
@@ -69,7 +71,8 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   onApplyPreset,
   onNavigateTab,
   isExact = false,
-  onChallengeBot
+  onChallengeBot,
+  canPlay = true
 }) => {
   const dueDrills = useDueDrillCount();
   const [panelMode, setPanelMode] = useState<'moves' | 'drills' | 'puzzle'>('moves');
@@ -329,7 +332,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                         e.stopPropagation();
                         onPlayMove(move.pit);
                       }}
-                      disabled={isGameOver}
+                      disabled={isGameOver || !canPlay}
                       className={`px-3 py-1 rounded-lg text-xs font-bold border shadow-xs transition active:scale-95 ${
                         currentSkin === 'porcelain'
                           ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-700'
@@ -486,7 +489,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                         <button
                           data-testid={`eval-play-pit-${move.pit}`}
                           onClick={() => onPlayMove(move.pit)}
-                          disabled={isGameOver}
+                          disabled={isGameOver || !canPlay}
                           className={`px-2 py-0.5 rounded-lg text-xs font-semibold border transition ${
                             currentSkin === 'porcelain'
                               ? 'bg-white hover:bg-[#ded5c6] text-[#2c2723] border-[#cdc3b2]'

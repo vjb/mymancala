@@ -244,7 +244,7 @@ function MancalaGame() {
               colorblindSafe={colorblindSafe} currentSkin={currentSkin} theme={theme}
               mobileHidden={mobileTab === 'settings'} layout={kalahRuleSet.layout}
               isAnalysisEmpty={isAnalysisEmpty} onApplyPreset={(p) => setLenses(applyPreset(p))}
-              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis} onChallengeBot={(id) => { game.handleSetBot(id); game.handleResetGame(); setMobileTab('board'); }}
+              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis} onChallengeBot={(id) => { game.handleSetBot(id); game.handleResetGame(); setMobileTab('board'); }} canPlay={game.state.gameMode !== 'pve' || game.state.currentPlayer === game.state.humanPlayer}
             />
 
             {/* Settings View: strictly in slide-over drawer on desktop; mobile tab only on small screens */}

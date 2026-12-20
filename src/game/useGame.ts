@@ -28,6 +28,13 @@ interface UseGameOptions {
 }
 
 const RULES_KEY = 'mancala_rules_v1';
+
+/** A reply counts as a real threat only if the opponent would play it (within a stone of their best, quick check). */
+const plausibleReply = (me: 0 | 1) => (afterBoard: number[], oppMove: number) => {
+  const res = runAnalysis({ id: -4, rules: 'kalah-match', state: { board: afterBoard, turn: me === 0 ? 1 : 0, over: false }, depth: 4, timeMs: 120 });
+  const m = res.evaluatedMoves.find((x) => x.pit === oppMove);
+  return Boolean(m && m.scoreDiff <= 1);
+};
 const NO_RESULTS: EvaluatedMove[] = [];
 
 /** Options for a save that has none: follow its rulesId instead of assuming plain Kalah (B2.3). */
@@ -323,7 +330,10 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       best: best.pit,
       regret: moveEval.scoreDiff,
       exact: Boolean(moveEval.exact),
-      tags: leakTags({ board, player: player as 0 | 1, played: pit, best: best.pit, regret: moveEval.scoreDiff, exact: Boolean(moveEval.exact) }),
+      tags: leakTags({
+        board, player: player as 0 | 1, played: pit, best: best.pit, regret: moveEval.scoreDiff, exact: Boolean(moveEval.exact),
+        bestPv: best.pv, playedPv: moveEval.pv, isPlausible: plausibleReply(player as 0 | 1),
+      }),
     });
   }, [state.rules.matchFreeTurn, state.gameMode, state.humanPlayer, state.moveHistory.length]);
 

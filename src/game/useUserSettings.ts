@@ -167,7 +167,9 @@ export function useUserSettings() {
     setReducedMotion,
     isReducedMotion,
     bigMode,
-    setBigMode,
+    // Turning Big Mode on also turns on Tap twice: on a 360px phone pits can't reach 56px wide, so a confirming
+    // second tap is what actually protects shaky hands (Gemini playtest L5).
+    setBigMode: (on: boolean) => { setBigMode(on); if (on) setTapTwice(true); },
     tapTwice,
     setTapTwice,
     speechEnabled,

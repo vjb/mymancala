@@ -93,3 +93,38 @@ export function chainLength(rs: RuleSet, state: GameState, pit: number, limit = 
   for (const next of rs.legalMoves(r.state)) best = Math.max(best, chainLength(rs, r.state, next, limit - 1));
   return 1 + best;
 }
+
+/**
+ * How many turns in a row `state.turn` actually takes along a principal variation (the engine's planned line),
+ * starting with its first move. Unlike `chainLength` (greedy best case), this is the run the engine endorses.
+ */
+export function pvRun(rs: RuleSet, state: GameState, pv: readonly number[]): number {
+  let cur = state;
+  let run = 0;
+  for (const move of pv) {
+    if (cur.over || cur.turn !== state.turn || !rs.legalMoves(cur).includes(move)) break;
+    run++;
+    cur = rs.apply(cur, move).state;
+  }
+  return Math.max(1, run);
+}
+
+/**
+ * Match threats that the played move leaves but the best move would NOT (blame only what the choice caused), and
+ * that the opponent would actually want to play (`isPlausible`, e.g. among their top replies).
+ */
+export function threatsCausedBy(
+  rs: RuleSet, board: readonly number[], me: Player, played: number, best: number,
+  isPlausible: (afterBoard: number[], oppMove: number) => boolean = () => true,
+): Threat[] {
+  const s: GameState = { board: [...board], turn: me, over: false };
+  const after = rs.apply(s, played);
+  if (after.extraTurn || after.state.over) return [];
+  const bestAfter = rs.apply(s, best);
+  const bestThreats = bestAfter.extraTurn || bestAfter.state.over
+    ? new Set<string>()
+    : new Set(opponentMatchThreats(rs, bestAfter.state.board, me).map((t) => `${t.move}:${t.landing}`));
+  return opponentMatchThreats(rs, after.state.board, me)
+    .filter((t) => !bestThreats.has(`${t.move}:${t.landing}`))
+    .filter((t) => isPlausible(after.state.board, t.move));
+}

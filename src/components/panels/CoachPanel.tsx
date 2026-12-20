@@ -38,6 +38,8 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
       className={`p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border-2 flex flex-col gap-3.5 shadow-2xl backdrop-blur-md animate-in fade-in duration-200 transition-all ${
         currentSkin === 'porcelain'
           ? 'bg-[#fff5ea] border-[#f0c08a] text-[#5c3a1a]'
+          : currentSkin === 'high-contrast'
+            ? 'bg-black border-white text-white'
           : warning.eval.classification === 'Blunder'
             ? 'bg-rose-950/90 border-rose-500/70 text-rose-100 shadow-[0_0_30px_rgba(244,63,94,0.25)]'
             : 'bg-amber-950/90 border-amber-500/70 text-amber-100 shadow-[0_0_30px_rgba(251,191,36,0.25)]'
@@ -82,7 +84,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <button
             data-testid="tutor-reconsider"
             onClick={onReconsider}
-            className={`flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl text-xs font-semibold transition border ${
+            className={`flex-1 sm:flex-none px-3.5 py-1.5 min-h-[44px] rounded-xl text-xs font-semibold transition border ${
               currentSkin === 'porcelain'
                 ? 'bg-[#ded5c6] text-[#342e29] border-[#cfc4b4] hover:bg-[#cfc4b4]'
                 : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'
@@ -93,7 +95,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <button
             data-testid="tutor-play-best"
             onClick={onPlayBest}
-            className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5"
+            className="flex-1 sm:flex-none px-3.5 py-1.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-1.5"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Play {warning.bestMove.label}</span>
@@ -101,7 +103,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
           <button
             data-testid="tutor-confirm"
             onClick={onConfirm}
-            className={`px-3 py-1.5 rounded-xl text-xs font-medium opacity-80 hover:opacity-100 transition border ${
+            className={`px-3 py-1.5 min-h-[44px] rounded-xl text-xs font-medium opacity-80 hover:opacity-100 transition border ${
               currentSkin === 'porcelain'
                 ? 'border-[#d0b898] text-[#704d2a] hover:bg-amber-100/50'
                 : 'border-white/20 text-slate-300 hover:bg-white/5'

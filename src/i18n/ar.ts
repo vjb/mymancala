@@ -84,7 +84,7 @@ export const ar: TranslationCatalog = {
   'settings.motionAuto': 'تلقائي حسب النظام',
   'settings.motionReduce': 'مخفض (فوري)',
   'settings.motionNormal': 'حركات كاملة',
-  'settings.bigMode': 'النمط الكبير (أزرار 56 بكسل):',
+  'settings.bigMode': 'النمط الكبير (حفر وأزرار أكبر، ويفعّل اللمس مرتين للنقل):',
   'settings.tapTwice': 'انقر مرتين للعب:',
   'settings.eraseData': 'مسح بياناتي (إعادة ضبط شاملة)',
   'settings.eraseConfirm': 'هل أنت متأكد؟ سيؤدي هذا إلى مسح كل الإعدادات والألعاب المحفوظة.',

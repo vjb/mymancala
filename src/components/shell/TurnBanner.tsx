@@ -76,7 +76,7 @@ export const TurnBanner: React.FC<TurnBannerProps> = ({
           {/* Strict Conservation Invariant */}
           <span
             data-testid="total-stones"
-            className={`px-2.5 py-1 rounded-full text-xs font-mono font-semibold border ${
+            className={`hidden sm:inline-block px-2.5 py-1 rounded-full text-xs font-mono font-semibold border ${
               currentSkin === 'porcelain'
                 ? 'bg-[#ded5c6] text-[#342e29] border-[#cfc4b4]'
                 : currentSkin === 'high-contrast'
@@ -152,7 +152,9 @@ export const TurnBanner: React.FC<TurnBannerProps> = ({
       </div>
 
       {/* Move Announcement & Live Action Banner */}
-      <div className={`mb-2.5 p-2.5 sm:p-3 rounded-2xl border transition-all duration-300 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-sm ${
+      {/* On phones the idle card ("Your turn, pick a pit") only repeats the turn pill: hide it to keep the board above
+          the bottom tray at large text sizes (playtest L5). It still shows moves, captures and bot thinking. */}
+      <div className={`${!animatingState && !isAiThinking && !lastMoveSummary ? 'hidden sm:flex' : 'flex'} mb-2.5 p-2.5 sm:p-3 rounded-2xl border transition-all duration-300 flex-col sm:flex-row items-center justify-between gap-2 shadow-sm ${
         animatingState
           ? animatingState.phase === 'capture'
             ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'

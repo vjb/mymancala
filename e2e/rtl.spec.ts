@@ -54,12 +54,14 @@ test.describe('Arabic RTL & Board Invariant E2E Suite', () => {
   });
 
   test('verifies Arabic translated strings and plural formatting', async ({ page }) => {
-    // Turn indicator or total stones contains Arabic text
+    // Turn indicator is translated and visible on every viewport
+    const turn = page.locator('[data-testid="turn-indicator"]');
+    await expect(turn).toBeVisible();
+    expect((await turn.innerText()).length).toBeGreaterThan(0);
+    // Total stones (hidden on phones to save space) is still rendered with formatted Arabic text
     const totalStones = page.locator('[data-testid="total-stones"]');
-    await expect(totalStones).toBeVisible();
-    // 48 stones in Arabic formatted via Intl.NumberFormat
-    const text = await totalStones.innerText();
-    expect(text.length).toBeGreaterThan(0);
+    await expect(totalStones).toBeAttached();
+    expect(((await totalStones.textContent()) ?? '').trim().length).toBeGreaterThan(0);
   });
 
   test('Settings modal in RTL has zero horizontal scroll', async ({ page }) => {

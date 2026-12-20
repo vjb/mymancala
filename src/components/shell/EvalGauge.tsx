@@ -82,7 +82,7 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
 
         <button
           onClick={onToggleCollapse}
-          className={`flex items-center space-x-1 text-floor text-xs font-semibold px-2 py-0.5 rounded-lg transition ${theme.cardTextMuted} hover:opacity-100`}
+          className={`flex items-center space-x-1 text-floor text-xs font-semibold px-2 py-0.5 min-h-[44px] rounded-lg transition ${theme.cardTextMuted} hover:opacity-100`}
           title={collapsed ? "Expand advantage gauge" : "Collapse advantage gauge (Focus mode)"}
         >
           <span>{collapsed ? "Show Bar" : "Focus"}</span>
