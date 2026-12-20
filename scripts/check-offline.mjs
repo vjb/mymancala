@@ -1,0 +1,66 @@
+// Offline check for the built app: one online visit, then reload offline and confirm the app renders.
+//   npm run build && node scripts/check-offline.mjs
+// Starts `vite preview` itself on port 4173 and stops it afterwards.
+import { spawn } from 'node:child_process';
+import { chromium } from '@playwright/test';
+
+const PORT = 4173;
+const URL = `http://localhost:${PORT}/`;
+const preview = spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
+  stdio: 'ignore',
+  shell: process.platform === 'win32',
+});
+
+async function waitForServer() {
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(URL)).ok) return; } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  throw new Error('preview server did not start');
+}
+
+let browser;
+let failed = false;
+try {
+  await waitForServer();
+  browser = await chromium.launch();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const log = [];
+  page.on('console', (m) => log.push(`console.${m.type()}: ${m.text()}`));
+  page.on('requestfailed', (r) => log.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+  page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`));
+  globalThis.__log = log;
+  globalThis.__page = page;
+  await page.goto(URL);
+  await page.waitForSelector('[data-testid="pit-0"]');
+  // Wait until the service worker controls the page and has precached the build.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const cached = await page.evaluate(async () => {
+    for (let i = 0; i < 40; i++) {
+      const names = await caches.keys();
+      const keys = names.length ? await (await caches.open(names[0])).keys() : [];
+      const urls = keys.map((r) => new URL(r.url).pathname);
+      if (urls.some((u) => /\/assets\/index-.*\.js$/.test(u)) && urls.some((u) => /search\.worker-.*\.js$/.test(u))) return urls;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return null;
+  });
+  if (!cached) throw new Error('service worker never precached the built assets');
+  console.log(`precached ${cached.length} files: ${cached.join(' ')}`);
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.waitForSelector('[data-testid="pit-0"]', { timeout: 10_000 });
+  console.log('OFFLINE OK: app renders after one online visit');
+} catch (err) {
+  failed = true;
+  console.error('OFFLINE FAILED:', err.message);
+  for (const l of (globalThis.__log ?? []).slice(-15)) console.error('  ' + l);
+  try { console.error('  body:', (await globalThis.__page.evaluate(() => document.body.innerText)).slice(0, 300)); } catch {}
+} finally {
+  await browser?.close();
+  preview.kill();
+  if (process.platform === 'win32' && preview.pid) spawn('taskkill', ['/pid', String(preview.pid), '/t', '/f'], { stdio: 'ignore' });
+}
+process.exit(failed ? 1 : 0);
