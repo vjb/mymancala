@@ -234,7 +234,7 @@ function MancalaGame() {
           <div className={`lg:col-span-5 xl:col-span-5 flex flex-col gap-4 ${mobileTab === 'board' ? 'hidden lg:flex' : 'flex'}`}>
             <AnalysisPanel
               analysisResults={game.analysisResults} isAnalyzing={game.isAnalyzing}
-              searchDepth={game.state.searchDepth} matchStats={game.state.matchStats}
+              searchDepth={game.analysisDepth || game.state.searchDepth} matchStats={game.state.matchStats}
               showErrorRate={lenses.errorRate} showWinPercent={lenses.winPercent}
               showMainLine={lenses.mainLine} canReview={game.state.isGameOver || game.state.gameMovesHistory.length >= 2}
               onOpenReview={() => setGameReviewOpen(true)} expandedPit={expandedAnalysisPit}

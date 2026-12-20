@@ -204,7 +204,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   // B1: every result is bound to the exact position it was computed for; results for any other position are
   // treated as missing (never read stale moves after a free turn or a turn change).
   const [analysisKey, setAnalysisKey] = useState<string | null>(null);
-  const positionKey = `${state.board.join(',')}|${state.currentPlayer}`;
+  /** Depth the last analysis actually reached (shown in the estimate label, not the bot's nominal depth). */
+  const [analysisDepth, setAnalysisDepth] = useState(0);
+  const positionKey = `${kalahVariantId(state.rules)}|${state.board.join(',')}|${state.currentPlayer}`;
   const analysisReady = analysisKey === positionKey;
   const analysisResults = analysisReady ? rawAnalysisResults : NO_RESULTS;
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -250,7 +252,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
     let isSubscribed = true;
     setIsAnalyzing(true);
-    const requestKey = `${state.board.join(',')}|${state.currentPlayer}`;
+    const requestKey = `${kalahVariantId(state.rules)}|${state.board.join(',')}|${state.currentPlayer}`;
 
     // The bot plays at its persona's strength; the coach always analyses the human's positions at full
     // strength (deepest search that fits the time budget), so advice never weakens against easy bots.
@@ -273,6 +275,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     promise.then(res => {
       if (isSubscribed) {
         setAnalysisResults(res.evaluatedMoves);
+        setAnalysisDepth(res.depth);
         setAnalysisKey(requestKey);
         setIsAnalyzing(false);
       }
@@ -810,6 +813,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     setHoveredPit,
     currentStoneAdvantage,
     isExactAnalysis,
+    analysisDepth,
     p1BarRatio,
     totalBoardStones,
     hasEarnedFreeTurn,
