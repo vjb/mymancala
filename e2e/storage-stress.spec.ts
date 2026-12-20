@@ -58,15 +58,8 @@ test.describe('Adversarial Storage Corruption & Resume E2E Harness', () => {
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
 
-    // Verify prompt appears
+    // The unfinished game resumes on its own (no prompt to miss: a stray tap must never overwrite it)
     const prompt = page.locator('text=You have an unfinished game in progress');
-    await expect(prompt).toBeVisible();
-
-    // Click Continue Game
-    const continueBtn = page.locator('button:has-text("Continue Game")');
-    await continueBtn.click();
-
-    // Prompt disappears
     await expect(prompt).not.toBeVisible();
 
     // Pit 2 was restored and should remain at 0 stones

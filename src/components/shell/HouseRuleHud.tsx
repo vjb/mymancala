@@ -69,7 +69,8 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
         <span className={label}>Lead</span>
         <span className="font-mono font-bold" data-testid="hud-lead">Now {signed(data.lead)}</span>
         <span className={`font-mono ${theme.cardTextMuted}`}>
-          {projectedExact ? 'Final' : 'Likely'} {projected === null ? '…' : signed(Math.round(projected * 10) / 10)}
+          {projectedExact ? 'Final' : 'Likely'}{' '}
+          {projected === null ? '…' : Math.abs(projected) < 0.25 ? 'even' : signed(Math.round(projected * 10) / 10)}
         </span>
       </div>
       <div className={cell}>
@@ -84,6 +85,9 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
         </span>
         <span className={theme.cardTextMuted}>Exposed {data.exposed}/6</span>
       </div>
+      <p className={`col-span-3 ${theme.cardTextMuted}`} data-testid="cue-key">
+        Board key: ⟳ store turn · ⇄ match turn · ! your trap · ⚡ their threat · ★ best move
+      </p>
     </section>
   );
 };

@@ -84,7 +84,7 @@ export const es: TranslationCatalog = {
   'settings.motionAuto': 'Predeterminado del sistema',
   'settings.motionReduce': 'Reducido (Instantáneo)',
   'settings.motionNormal': 'Animaciones completas',
-  'settings.bigMode': 'Modo Grande (Botones >= 56px):',
+  'settings.bigMode': 'Modo Grande (hoyos y botones más grandes; activa tocar dos veces para mover):',
   'settings.tapTwice': 'Tocar dos veces para mover:',
   'settings.eraseData': 'Borrar mis datos (Reinicio total)',
   'settings.eraseConfirm': '¿Estás seguro? Se borrarán todas las partidas y ajustes locales.',

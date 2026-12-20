@@ -3,7 +3,7 @@
 import { kalahMatchRuleSet as rs, oppositePit } from '../rules/kalah';
 import { GameState, Player } from '../rules/types';
 import { LeakTag } from '../stats/events';
-import { freeTurnKind, freeTurnMoves, chainLength, opponentMatchThreats, trapPits } from './insights';
+import { freeTurnKind, freeTurnMoves, chainLength, opponentMatchThreats, threatsCausedBy, pvRun } from './insights';
 
 export interface TagInput {
   board: number[];
@@ -14,9 +14,14 @@ export interface TagInput {
   regret: number;
   /** The regret came from the exact endgame solver. */
   exact: boolean;
+  /** Engine principal variations (best line first move = best/played). Used for honest chain lengths. */
+  bestPv?: number[];
+  playedPv?: number[];
+  /** Would the opponent really play this reply? (e.g. among their top moves). Defaults to yes. */
+  isPlausible?: (afterBoard: number[], oppMove: number) => boolean;
 }
 
-export function leakTags({ board, player, played, best, regret, exact }: TagInput): LeakTag[] {
+export function leakTags({ board, player, played, best, regret, exact, bestPv, playedPv, isPlausible }: TagInput): LeakTag[] {
   const s: GameState = { board, turn: player, over: false };
   const tags: LeakTag[] = [];
   const playedKind = freeTurnKind(rs, s, played);
@@ -25,9 +30,10 @@ export function leakTags({ board, player, played, best, regret, exact }: TagInpu
   // missed_match: the best move ends in a match free turn; the played move doesn't give one at all.
   if (bestKind === 'match' && !playedKind) tags.push('missed_match');
 
-  // missed_chain: following best play, the best move gives more turns in a row than the played move.
-  const bestChain = chainLength(rs, s, best);
-  const playedChain = chainLength(rs, s, played);
+  // missed_chain: the engine's line for the best move takes more turns in a row than the played move's line.
+  // (Red-team R3: use the run the engine actually plans, not a greedy chain it would reject.)
+  const bestChain = bestPv?.length ? pvRun(rs, s, bestPv) : chainLength(rs, s, best);
+  const playedChain = playedPv?.length ? pvRun(rs, s, playedPv) : chainLength(rs, s, played);
   if (bestChain > playedChain) tags.push('missed_chain');
 
   // bad_order: 2+ free-turn moves were available, the played move was one of them, and another free-turn move
@@ -40,13 +46,17 @@ export function leakTags({ board, player, played, best, regret, exact }: TagInpu
 
   const after = rs.apply(s, played);
   if (!after.extraTurn && !after.state.over) {
-    // left_trap: the opponent can now match against one of your pits and then hit their store.
-    if (trapPits(rs, after.state.board, player).length > 0) tags.push('left_trap');
+    // Only threats the played move CAUSED (the best move wouldn't leave them) and that the opponent would really
+    // play (red-team R3: no blaming unavoidable traps, no citing replies that are blunders for them).
+    const caused = threatsCausedBy(rs, board, player, played, best, isPlausible);
+
+    // left_trap: the opponent can now match and then hit their store.
+    if (caused.some((t) => t.followedByStore)) tags.push('left_trap');
 
     // fed_match: stones you sowed onto their side (or into the pit they'd match) created a match they can play.
     const sown = new Set(after.path);
     const before = new Set(opponentMatchThreats(rs, board, player).map((t) => `${t.move}:${t.landing}`));
-    const fed = opponentMatchThreats(rs, after.state.board, player).some(
+    const fed = caused.some(
       // Either half of the matched pair may be what we fed (matches count on either side; Gemini C4).
       (t) => !before.has(`${t.move}:${t.landing}`)
         && (sown.has(t.landing) || sown.has(oppositePit(t.landing)) || sown.has(t.move)),

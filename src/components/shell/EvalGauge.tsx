@@ -44,11 +44,6 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
 }) => {
   if (!visible) return null;
 
-  const calcPR = (loss: number, moves: number) => {
-    if (moves === 0) return '0.00';
-    const pr = ((loss * 100) / moves) * 3.5;
-    return pr.toFixed(2);
-  };
 
   return (
     <section 
@@ -87,7 +82,7 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
 
         <button
           onClick={onToggleCollapse}
-          className={`flex items-center space-x-1 text-floor text-xs font-semibold px-2 py-0.5 rounded-lg transition ${theme.cardTextMuted} hover:opacity-100`}
+          className={`flex items-center space-x-1 text-floor text-xs font-semibold px-2 py-0.5 min-h-[44px] rounded-lg transition ${theme.cardTextMuted} hover:opacity-100`}
           title={collapsed ? "Expand advantage gauge" : "Collapse advantage gauge (Focus mode)"}
         >
           <span>{collapsed ? "Show Bar" : "Focus"}</span>
@@ -177,8 +172,8 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
             </div>
 
             <div className={`${showErrorRate ? 'flex' : 'hidden'} justify-between text-floor text-xs font-mono ${theme.cardTextMuted}`}>
-              <span>PR: {calcPR(matchStats.p1TotalLoss, matchStats.p1Moves)} ({matchStats.p1Blunders} blunders)</span>
-              <span>PR: {calcPR(matchStats.p2TotalLoss, matchStats.p2Moves)} ({matchStats.p2Blunders} blunders)</span>
+              <span>{matchStats.p1Blunders} blunders</span>
+              <span>{matchStats.p2Blunders} blunders</span>
             </div>
           </div>
 
@@ -225,9 +220,6 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
         <div className="flex items-center justify-between text-xs py-0.5">
           <span className={`${theme.storeP1Text} font-bold`}>
             {gameMode === 'pve' && humanPlayer === 0 ? 'You' : 'P1'}: {Math.abs(stoneAdvantage) < 0.25 ? 'Even (±0.0)' : stoneAdvantage > 0 ? `+${stoneAdvantage.toFixed(1)}` : stoneAdvantage.toFixed(1)}
-          </span>
-          <span className={`text-floor text-xs font-mono ${theme.cardTextMuted}`}>
-            PR: {calcPR(matchStats.p1TotalLoss, matchStats.p1Moves)}
           </span>
           <span className={`${theme.storeP2Text} font-bold`}>
             {gameMode === 'pve' ? 'Bot' : 'P2'}: {Math.abs(stoneAdvantage) < 0.25 ? 'Even (±0.0)' : stoneAdvantage < 0 ? `+${Math.abs(stoneAdvantage).toFixed(1)}` : `-${stoneAdvantage.toFixed(1)}`}

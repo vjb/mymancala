@@ -8,7 +8,7 @@ import { useTranslation } from '../../i18n';
 interface StorePitProps {
   storeIndex: number; // 6 or 13
   title: string;
-  label: 'P1' | 'P2';
+  label: string;
   player: 'p1' | 'p2';
   stones: number;
   animatingState: AnimatingState | null;
@@ -55,7 +55,7 @@ export const StorePit: React.FC<StorePitProps> = ({
       aria-label={ariaLabel}
       data-testid={`store-${storeIndex}`}
       title={title}
-      className={`${compact ? 'w-9 h-56 rounded-3xl p-1.5' : `${bigMode ? 'w-10 sm:w-28 lg:w-32' : 'w-9 sm:w-24 lg:w-28'} h-60 sm:h-84 lg:h-96 rounded-3xl sm:rounded-4xl p-1.5 sm:p-3`} border-2 flex flex-col items-center justify-between select-none shrink-0 transition-all duration-200 shadow-inner ${theme.storeBg} ${theme.storeBorder} ${theme.pitShadowClass} ${
+      className={`${compact ? 'w-[min(2.25rem,9vw)] h-56 rounded-3xl p-1.5' : `${bigMode ? 'w-[min(2.5rem,10vw)] sm:w-28 lg:w-32' : 'w-[min(2.25rem,9vw)] sm:w-24 lg:w-28'} h-60 sm:h-84 lg:h-96 rounded-3xl sm:rounded-4xl p-1.5 sm:p-3`} border-2 flex flex-col items-center justify-between select-none shrink-0 transition-all duration-200 shadow-inner ${theme.storeBg} ${theme.storeBorder} ${theme.pitShadowClass} ${
         isSown
           ? isP1
             ? 'ring-2 ring-amber-400 bg-amber-950/70 scale-[1.03] shadow-[0_0_24px_rgba(251,191,36,0.7)] animate-drop-ripple'

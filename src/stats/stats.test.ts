@@ -162,4 +162,9 @@ describe('fed_match on either side (C4)', () => {
     const b = [0, 0, 0, 2, 5, 0, 0, 0, 0, 2, 0, 0, 5, 0];
     expect(leakTags({ board: b, player: 0, played: 4, best: 3, regret: 2, exact: false })).toContain('fed_match');
   });
+
+  it('red team A: left_trap is not tagged when the best move leaves the same trap', () => {
+    const b = [1, 0, 0, 2, 5, 0, 14, 1, 0, 4, 2, 0, 2, 17];
+    expect(leakTags({ board: b, player: 1, played: 10, best: 12, regret: 3.3, exact: false })).not.toContain('left_trap');
+  });
 });

@@ -81,7 +81,7 @@ export const en = {
   'settings.motionAuto': 'System Default',
   'settings.motionReduce': 'Reduced (Instant)',
   'settings.motionNormal': 'Full Animations',
-  'settings.bigMode': 'Big Mode (>= 56px Tap Targets):',
+  'settings.bigMode': 'Big Mode (bigger pits and buttons; also turns on Tap twice to move):',
   'settings.tapTwice': 'Tap Twice to Move:',
   'settings.eraseData': 'Erase My Data (Zero PII Reset)',
   'settings.eraseConfirm': 'Are you sure? This will reset all local games and settings.',

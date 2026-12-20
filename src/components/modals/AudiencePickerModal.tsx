@@ -67,7 +67,7 @@ export const AudiencePickerModal: React.FC<AudiencePickerModalProps> = ({
       icon: <Target className="w-6 h-6 text-sky-400" />,
       titleKey: 'audience.learner.title',
       descKey: 'audience.learner.desc',
-      badge: 'Coach & Hints',
+      badge: 'Coach',
       borderAccent: 'hover:border-sky-400/80 hover:bg-sky-500/10'
     },
     {

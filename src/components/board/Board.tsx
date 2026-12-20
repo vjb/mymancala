@@ -140,7 +140,7 @@ export const Board: React.FC<BoardProps> = ({
         <StorePit
           storeIndex={P2_STORE}
           title={t('board.p2Store')}
-          label="P2"
+          label={cueSide === 0 ? "Bot" : cueSide === 1 ? "You" : "P2"}
           player="p2"
           stones={displayBoard[P2_STORE]}
           animatingState={animatingState}
@@ -266,7 +266,7 @@ export const Board: React.FC<BoardProps> = ({
         <StorePit
           storeIndex={P1_STORE}
           title={t('board.p1Store')}
-          label="P1"
+          label={cueSide === 0 ? "You" : cueSide === 1 ? "Bot" : "P1"}
           player="p1"
           stones={displayBoard[P1_STORE]}
           animatingState={animatingState}

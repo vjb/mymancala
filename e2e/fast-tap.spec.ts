@@ -16,8 +16,12 @@ test('a fast second tap after a free turn plays on the new board', async ({ page
   await page.waitForTimeout(280); // just past the 250 ms tap debounce, well inside the coach's search
   await page.locator('[data-testid="pit-5"]').click();
 
-  // Pit 5 had 5 stones after the first move; once the queued tap plays it is empty and North pit 10 has 5.
-  await expect(page.locator('[data-testid="pit-count-5"]')).toHaveText('0', { timeout: 5000 });
-  await expect(page.locator('[data-testid="pit-count-10"]')).toHaveText('5');
-  await expect(page.locator('[data-testid="pit-count-6"], [data-testid="store-6"]').first()).toBeVisible();
+  // The queued tap played on the new board: the saved game's history starts 2 (free turn), then 5.
+  // (Checked via the autosave rather than pit counts, which the bot's own reply can change.)
+  await page.waitForFunction(() => {
+    try {
+      const h = JSON.parse(localStorage.getItem('mancala_game_v1') || '{}').history || [];
+      return h[0] === 2 && h[1] === 5;
+    } catch { return false; }
+  }, undefined, { timeout: 5000 });
 });

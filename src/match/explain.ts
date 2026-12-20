@@ -5,7 +5,8 @@ import { EvaluatedMove } from '../engine';
 import { TacticalExplanation } from '../tactics';
 import { kalahMatchRuleSet as rs, formatDescriptiveLabel, oppositePit } from '../rules/kalah';
 import { GameState, Player } from '../rules/types';
-import { freeTurnKind, opponentMatchThreats, chainLength, FreeTurnKind } from './insights';
+import { freeTurnKind, threatsCausedBy, pvRun, FreeTurnKind } from './insights';
+import { runAnalysis } from '../workers/analyze';
 
 const label = formatDescriptiveLabel;
 const kindWords = (k: FreeTurnKind) => (k === 'store' ? 'lands in your store' : 'makes a match');
@@ -31,13 +32,20 @@ export function explainHouseRuleMove(
   const bestKind = freeTurnKind(rs, s, best.pit);
   const after = rs.apply(s, played.pit);
 
-  // What the opponent gets if this move ends the turn.
-  const threats = playedKind || after.state.over ? [] : opponentMatchThreats(rs, after.state.board, me);
+  // What the opponent gets that the BEST move would not have given them, and only replies they'd really play
+  // (among their top moves in a quick check). Red-team R3: never blame an unavoidable trap or cite a bad reply.
+  const plausible = (afterBoard: number[], oppMove: number) => {
+    const res = runAnalysis({ id: -3, rules: 'kalah-match', state: { board: afterBoard, turn: opp, over: false }, depth: 4, timeMs: 120 });
+    const m = res.evaluatedMoves.find((x) => x.pit === oppMove);
+    return Boolean(m && m.scoreDiff <= 1);
+  };
+  const threats = playedKind || after.state.over ? [] : threatsCausedBy(rs, board, me, played.pit, best.pit, plausible);
   const trap = threats.find((t) => t.followedByStore) ?? null;
   const fed = trap ?? threats[0] ?? null;
 
-  const bestChain = chainLength(rs, s, best.pit);
-  const playedChain = chainLength(rs, s, played.pit);
+  // Turns in a row the engine actually plans (along its principal line), not a greedy best case it rejects.
+  const bestChain = pvRun(rs, s, best.pv?.length ? best.pv : [best.pit]);
+  const playedChain = pvRun(rs, s, played.pv?.length ? played.pv : [played.pit]);
 
   let badge: TacticalExplanation['badge'] = 'Tactical Mistake';
   let reason: string;
