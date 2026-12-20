@@ -3,7 +3,7 @@
 // the player you care about; nothing assumes South.
 
 import { RuleSet, GameState, Player } from '../rules/types';
-import { KALAH_P1_STORE, KALAH_P2_STORE, oppositePit, pitsForPlayer } from '../rules/kalah';
+import { KALAH_P1_STORE, KALAH_P2_STORE, oppositePit, pitsForPlayer, pitOwner } from '../rules/kalah';
 
 export type FreeTurnKind = 'store' | 'match';
 
@@ -27,12 +27,15 @@ export function freeTurnMoves(rs: RuleSet, state: GameState): { pit: number; kin
   return out;
 }
 
-/** Own pits that equal their opposite pit right now (both non-empty). */
+/** `player`'s pits that equal the pit straight across right now (both non-empty). Matches count on either side. */
 export function matchingPits(board: readonly number[], player: Player): number[] {
   return pitsForPlayer(player).filter((p) => board[p] > 0 && board[p] === board[oppositePit(p)]);
 }
 
-/** Own pits where a last stone landing would make a match (one stone short of the opposite pit). */
+/**
+ * `player`'s pits that are one stone short of the pit across: a static "almost a match" cue. (Whether a move can
+ * actually land there is the free-turn check's job.)
+ */
 export function nearMatchPits(board: readonly number[], player: Player): number[] {
   return pitsForPlayer(player).filter((p) => board[p] + 1 === board[oppositePit(p)]);
 }
@@ -40,9 +43,9 @@ export function nearMatchPits(board: readonly number[], player: Player): number[
 export interface Threat {
   /** The opponent's move. */
   move: number;
-  /** The opponent's pit where the matching last stone lands. */
+  /** Where the matching last stone lands (either side). */
   landing: number;
-  /** `victim`'s pit that the opponent matched against (opposite of `landing`). */
+  /** `victim`'s pit in the matched pair: the landing pit itself if it's on the victim's side, else the pit across. */
   victimPit: number;
   /** After the match, the opponent can immediately land in their store too. */
   followedByStore: boolean;
@@ -61,7 +64,8 @@ export function opponentMatchThreats(rs: RuleSet, board: readonly number[], vict
     const r = rs.apply(s, move);
     if (!r.extraTurn || r.state.over || r.lastLanding === storeOf(opp) || r.lastLanding === undefined) continue;
     const followedByStore = freeTurnMoves(rs, r.state).some((m) => m.kind === 'store');
-    threats.push({ move, landing: r.lastLanding, victimPit: oppositePit(r.lastLanding), followedByStore });
+    const victimPit = pitOwner(r.lastLanding) === victim ? r.lastLanding : oppositePit(r.lastLanding);
+    threats.push({ move, landing: r.lastLanding, victimPit, followedByStore });
   }
   return threats;
 }

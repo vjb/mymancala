@@ -7,6 +7,7 @@
 
 import { RuleSet, GameState, Player } from '../rules/types';
 import { KALAH_P1_STORE, KALAH_P2_STORE, oppositePit } from '../rules/kalah';
+import { freeTurnKind as sharedFreeTurnKind } from '../match/insights';
 
 export interface SearchOptions {
   /** Deepest iteration to try, counted in turns (free turns don't use depth until the cap). */
@@ -59,16 +60,30 @@ export const EVAL_WEIGHTS: EvalWeights = {
 const P1_PITS = [0, 1, 2, 3, 4, 5];
 const P2_PITS = [7, 8, 9, 10, 11, 12];
 
-/** How a move from `pit` ends, ignoring laps (a cheap approximation used only by the evaluator). */
+/**
+ * Does the move from `pit` end in a free turn? Exact for moves under a full lap (n <= 12): walks the sowing path,
+ * counting the emptied origin pit and stones dropped along the way. Matches count on EITHER side (house rule).
+ * Longer moves only check for a store landing (a cheap approximation; the search itself is exact).
+ */
 function quickFreeTurn(board: readonly number[], player: Player, pit: number, matchRule: boolean): boolean {
   const n = board[pit];
   if (n === 0) return false;
   const store = player === 0 ? KALAH_P1_STORE : KALAH_P2_STORE;
-  const dist = store - pit; // pits own-side are below their store
-  if (n === dist || (n - dist) % 13 === 0 && n > dist) return true;
-  if (!matchRule || n >= dist) return false;
-  const land = pit + n; // still on own side, no lap
-  return board[land] + 1 === board[oppositePit(land)];
+  const oppStore = player === 0 ? KALAH_P2_STORE : KALAH_P1_STORE;
+  const dist = store - pit; // own pits sit just below their store
+  if (n >= dist && (n - dist) % 13 === 0) return true;
+  if (!matchRule || n > 12) return false;
+  const sown = new Set<number>();
+  let pos = pit;
+  for (let left = n; left > 0; ) {
+    pos = (pos + 1) % 14;
+    if (pos === oppStore) continue;
+    sown.add(pos);
+    left--;
+  }
+  if (pos === store) return true;
+  const count = (x: number) => (x === pit ? 0 : board[x]) + (sown.has(x) ? 1 : 0);
+  return count(pos) === count(oppositePit(pos));
 }
 
 /** Estimated final margin for South (P1), in stones. */
@@ -93,12 +108,9 @@ interface Entry { depth: number; value: number; flag: Flag; best: number }
 
 const TT_MAX = 400_000;
 
-/** Classify why a move gives another turn. */
+/** Why a move gives another turn (shared with the overlays and coach; a game-ending move is never a free turn). */
 export function freeTurnKind(rs: RuleSet, state: GameState, pit: number): FreeTurnKind {
-  const r = rs.apply(state, pit);
-  if (!r.extraTurn) return null;
-  const store = state.turn === 0 ? KALAH_P1_STORE : KALAH_P2_STORE;
-  return r.lastLanding === store ? 'store' : 'match';
+  return sharedFreeTurnKind(rs, state, pit);
 }
 
 export function searchPosition(rs: RuleSet, root: GameState, opts: SearchOptions): SearchResult {
@@ -125,7 +137,7 @@ export function searchPosition(rs: RuleSet, root: GameState, opts: SearchOptions
       const m = estimateMarginP1(s.board, matchRule, weights);
       return me === 0 ? m : -m;
     }
-    const key = rs.key(s) + '|' + depth;
+    const key = rs.key(s) + '|' + depth + '|' + chain;
     const e = tt.get(key);
     const alpha0 = alpha;
     if (e) {
@@ -162,7 +174,7 @@ export function searchPosition(rs: RuleSet, root: GameState, opts: SearchOptions
     let d = depth;
     let c = chain;
     for (let i = 0; i < 16 && d > 0 && !cur.over && !rs.isTerminal(cur); i++) {
-      const e = tt.get(rs.key(cur) + '|' + d);
+      const e = tt.get(rs.key(cur) + '|' + d + '|' + c);
       if (!e || e.best < 0) break;
       pv.push(e.best);
       const r = rs.apply(cur, e.best);

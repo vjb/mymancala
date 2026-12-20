@@ -206,8 +206,12 @@ export function gameReducer(state: GameStateRecord, action: GameAction): GameSta
     case 'SET_SEARCH_DEPTH':
       return { ...state, searchDepth: action.payload };
 
-    case 'SET_RULES':
-      return { ...state, rules: { ...state.rules, ...action.payload } };
+    case 'SET_RULES': {
+      const rules = { ...state.rules, ...action.payload };
+      if (state.moveHistory.length === 0) return { ...state, rules };
+      // Moves played under one ruleset must never be replayed under another: start a fresh game.
+      return gameReducer({ ...state, rules }, { type: 'RESET_GAME' });
+    }
 
     case 'SET_SOW_SPEED':
       return { ...state, sowSpeed: action.payload };

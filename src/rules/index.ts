@@ -29,7 +29,7 @@ export const VARIANT_METADATA: Record<string, VariantInfo> = {
   'kalah-match': {
     id: 'kalah-match',
     name: 'Kalah: Matching House Rule',
-    description: 'No captures. Another turn when your last stone lands in your store, or in your own pit and makes it equal to the pit opposite',
+    description: 'No captures. Another turn when your last stone lands in your store, or in any pit (either side) and makes it equal to the pit straight across',
     isBeta: false,
     analysisGrade: 'exact-endgame+search',
   },

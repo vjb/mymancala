@@ -69,14 +69,30 @@ describe('kalah-match: the Matching House Rule', () => {
     expect(kalahRuleSet.apply(at([...b2], 0), 0).captured).toBe(4);
   });
 
-  it('a match on the opponent side does not count', () => {
+  it("a match on the OPPONENT's side counts too (vjb's house rule: either side)", () => {
     const b = empty();
     b[4] = 3; // sows 5, store 6, 7 -> last stone on North's pit 7
     b[9] = 2; // keep North alive
     const r = rs.apply(at(b, 0), 4);
     expect(r.state.board[7]).toBe(1);
-    expect(r.state.board[5]).toBe(1); // 7 and 5 are opposite and equal, but 7 is not South's pit
+    expect(r.state.board[5]).toBe(1); // 7 and 5 are straight across and equal
+    expect(r.extraTurn).toBe(true);
+    expect(r.state.turn).toBe(0);
+    expect(r.captured).toBe(0);
+  });
+
+  it('an opponent-side landing that does not equal the pit across ends the turn', () => {
+    const b = empty();
+    b[4] = 3; b[5] = 2; b[9] = 2; // last stone on 7 -> 1, pit 5 -> 3: not equal
+    const r = rs.apply(at(b, 0), 4);
     expect(r.extraTurn).toBe(false);
+    expect(r.state.turn).toBe(1);
+  });
+
+  it('with matchFreeTurn, captures are always off, even if options ask for them', () => {
+    const b = [2, 0, 0, 0, 0, 0, 0, 0, 3, 0, 1, 0, 0, 0];
+    const r = createKalahRuleSet({ matchFreeTurn: true, captureOpposite: true }).apply(at(b, 0), 0);
+    expect(r.captured).toBe(0);
   });
 
   it('a store landing still grants another turn', () => {
@@ -87,13 +103,14 @@ describe('kalah-match: the Matching House Rule', () => {
     expect(r.state.turn).toBe(0);
   });
 
-  it('isMirrorMatch is symmetric and only counts the mover\'s own pits', () => {
+  it('isMirrorMatch: any pit on either side, never a store, never an empty pair', () => {
     const b = empty();
-    b[1] = 3; b[11] = 3;
-    expect(isMirrorMatch(b, 0, 1)).toBe(true);
-    expect(isMirrorMatch(b, 1, 11)).toBe(true);
-    expect(isMirrorMatch(b, 0, 11)).toBe(false);
-    expect(isMirrorMatch(empty(), 0, 1)).toBe(false); // 0 === 0 is not a match
+    b[1] = 3; b[11] = 3; b[6] = 3; b[13] = 3;
+    expect(isMirrorMatch(b, 1)).toBe(true);
+    expect(isMirrorMatch(b, 11)).toBe(true);
+    expect(isMirrorMatch(b, 6)).toBe(false);
+    expect(isMirrorMatch(b, 13)).toBe(false);
+    expect(isMirrorMatch(empty(), 1)).toBe(false); // 0 === 0 is not a match
   });
 
   it('random games: 48 stones conserved, never a capture, always terminate, 24-24 is a draw', () => {

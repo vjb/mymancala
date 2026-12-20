@@ -11,7 +11,11 @@ import { RuleSet, GameState } from '../rules/types';
 import { analyzeAllMoves, EvaluatedMove } from '../engine';
 import { solveExact, countPlayableStones, getTerminalScore, DEFAULT_ENDGAME_THRESHOLD } from '../solver/endgame';
 import { searchPosition } from '../search/stoneSearch';
+import { freeTurnKind } from '../match/insights';
 import { AnalysisResult, SearchRequest } from './protocol';
+
+/** Requests shallower than this (easy bots) never use the exact endgame solver. */
+export const EXACT_MIN_DEPTH = 6;
 
 /** Default wall-clock budget for one analysis, in ms. */
 export const DEFAULT_ANALYSIS_MS = 350;
@@ -76,8 +80,9 @@ function exactAnalysis(rs: RuleSet, s: GameState, id: number): AnalysisResult | 
       pv = [pit, ...sol.best];
     }
     moves.push({
-      pit, label: rs.layout.label(pit), score: value, winProb: value > 0 ? 1 : value === 0 ? 0.5 : 0, pv,
-      freeTurn: r.extraTurn, captures: r.captured, resultingBoard: r.state.board, exact: true,
+      pit, label: rs.layout.label(pit), score: value + 0, winProb: value > 0 ? 1 : value === 0 ? 0.5 : 0, pv,
+      freeTurn: r.extraTurn && !r.state.over, freeTurnKind: freeTurnKind(rs, s, pit),
+      captures: r.captured, resultingBoard: r.state.board, exact: true,
     });
   }
   return finish(id, moves, true, 0, root.nodes);
@@ -87,7 +92,8 @@ export function runAnalysis(req: SearchRequest): AnalysisResult {
   const rs = getRuleSet(req.rules, req.rulesOptions);
   const s = req.state;
 
-  if (countPlayableStones(rs, s) <= DEFAULT_ENDGAME_THRESHOLD) {
+  // The exact solver plays perfectly; the easy bots (shallow depth) keep their own, beatable endgames.
+  if (req.depth >= EXACT_MIN_DEPTH && countPlayableStones(rs, s) <= DEFAULT_ENDGAME_THRESHOLD) {
     const exact = exactAnalysis(rs, s, req.id);
     if (exact) return exact;
   }
@@ -99,16 +105,24 @@ export function runAnalysis(req: SearchRequest): AnalysisResult {
       return {
         pit: m.pit, label: rs.layout.label(m.pit), score: round1(m.score), winProb: winProbFromStones(m.score), pv: m.pv,
         freeTurn: m.freeTurn !== null, freeTurnKind: m.freeTurn, captures: r.captured, resultingBoard: m.resultingBoard, exact: false,
+        // (m.freeTurn comes from the shared helper, which never calls a game-ending move a free turn)
       };
     });
     return finish(req.id, moves, false, res.depthReached, res.nodes);
   }
 
-  // Other variants: legacy search. Its scores are South-perspective heuristic units (~3.5 per stone);
-  // convert to the mover's stones so every caller sees the same contract.
+  // Other variants: legacy search. Its scores are South-perspective: heuristic units (~3.5 per stone) for
+  // unfinished lines, and margin x 100 for lines that reach the end. Convert both to the mover's stones and clamp
+  // to the stones on the board, so every caller sees the same contract (an approximation for these variants).
   const legacy = analyzeAllMoves(s.board, s.turn, req.depth, rs);
+  const total = s.board.reduce((a, b) => a + b, 0);
+  const toStones = (raw: number) => {
+    const mover = s.turn === 0 ? raw : -raw;
+    const stones = Math.abs(mover) >= 100 ? mover / 100 : mover / 3.5;
+    return Math.max(-total, Math.min(total, stones));
+  };
   const moves = legacy.map((m) => {
-    const stones = round1((s.turn === 0 ? m.score : -m.score) / 3.5);
+    const stones = round1(toStones(m.score));
     return { ...m, score: stones, winProb: winProbFromStones(stones), exact: false };
   });
   return finish(req.id, moves, false, req.depth);

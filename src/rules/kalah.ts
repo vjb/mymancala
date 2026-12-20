@@ -11,7 +11,7 @@ export interface KalahOptions {
   freeTurn?: boolean;
   captureOpposite?: boolean;
   stonesPerPit?: number;
-  /** House rule: last stone in an own pit whose count then equals the opposite pit's count grants another turn. */
+  /** House rule: the last stone lands in any pit (either side) whose count then equals the pit opposite: another turn. */
   matchFreeTurn?: boolean;
 }
 
@@ -22,9 +22,12 @@ export const KALAH_MATCH_OPTIONS: Readonly<Required<Omit<KalahOptions, 'stonesPe
   matchFreeTurn: true,
 };
 
-/** True when the last stone, landing in `pit` on `player`'s side, makes it equal to the opposite pit (house rule). */
-export function isMirrorMatch(board: readonly number[], player: Player, pit: number): boolean {
-  if (!(pitsForPlayer(player) as readonly number[]).includes(pit)) return false;
+/**
+ * True when the last stone, landing in `pit` (on EITHER side, vjb 2026-12-20), leaves it equal to the pit straight
+ * across. Stores never match, and an empty pair is not a match.
+ */
+export function isMirrorMatch(board: readonly number[], pit: number): boolean {
+  if (pit === KALAH_P1_STORE || pit === KALAH_P2_STORE || pit < 0 || pit > 12) return false;
   return board[pit] > 0 && board[pit] === board[oppositePit(pit)];
 }
 
@@ -70,9 +73,10 @@ export function formatDescriptiveLabel(pit: number): string {
 
 export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
   const freeTurn = options.freeTurn !== false;
-  const captureOpposite = options.captureOpposite !== false;
   const stonesPerPit = options.stonesPerPit ?? 4;
   const matchFreeTurn = options.matchFreeTurn === true;
+  // The Matching House Rule has no captures, whatever else the options say.
+  const captureOpposite = options.captureOpposite !== false && !matchFreeTurn;
 
   const layout: BoardLayout = {
     rows: 2,
@@ -157,9 +161,9 @@ export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
         }
       }
 
-      // Matching House Rule: last stone in an own pit that now equals the opposite pit grants another turn.
+      // Matching House Rule: the last stone lands in any pit that now equals the pit straight across: another turn.
       // Nothing is captured or moved.
-      if (matchFreeTurn && !earnedFreeTurn && capturedStones === 0 && isMirrorMatch(newBoard, player, lastLanding)) {
+      if (matchFreeTurn && !earnedFreeTurn && capturedStones === 0 && isMirrorMatch(newBoard, lastLanding)) {
         earnedFreeTurn = true;
       }
 

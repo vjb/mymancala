@@ -20,9 +20,10 @@ test.describe('Preserved data-testid Runtime Completeness E2E Suite', () => {
     // Wait for analysis to evaluate initial position
     await page.waitForTimeout(600);
 
-    // Pit 0 is a mistake/blunder in Kalah (pit 2 is best with free turn)
-    const pit0 = page.locator('[data-testid="pit-0"]');
-    await pit0.click();
+    // Under the Matching House Rule the opening's clear blunder is pit index 5 (South Pit 6): it sows 4 stones onto
+    // North's side with no free turn (engine: about -4.8 vs +1.1 for the best move).
+    const blunder = page.locator('[data-testid="pit-5"]');
+    await blunder.click();
 
     // Tutor modal should appear
     const tutorModal = page.locator('[data-testid="tutor-modal"]');

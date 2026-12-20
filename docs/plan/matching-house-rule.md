@@ -21,8 +21,9 @@ appear in stats, drills, rating and history (vjb, 2026-12-20). Other variants st
 - **No captures.** `captured` is always 0.
 - **Extra turn** if the last stone lands:
   1. in the mover's own store, or
-  2. in a pit `i` on the mover's own side where, after the stone lands, `board[i] === board[12 - i]` (a **match**).
-     Nothing moves; the mover just goes again. An empty opposite pit never matches.
+  2. in **any** pit `i`, on **either side** (vjb, 2026-12-20), where after the stone lands
+     `board[i] === board[12 - i]` (a **match**). Nothing moves; the mover just goes again. An empty opposite pit
+     never matches, and stores never match.
 - End: when either side's six pits are empty, each side's remaining stones go to its own store. 24–24 is a tie.
 - **Termination:** every game ends. A move that doesn't reach a store moves stones only toward that side's store,
   and a move that does reach one permanently adds a stone to it. So no position repeats. Long free-turn runs are a
@@ -124,7 +125,7 @@ The phase descriptions below still define what each part must do.
   the worker never times out.
 
 ### PR 3: Overlays (all hidden in Just Play)
-- **Match highlighter:** own pits that match now, or are one stone from matching.
+- **Match highlighter:** pits (either side) that match now, or are one stone from matching.
 - **Trap warning:** a pit of yours that lets the opponent match and then hit their store next move. That's indices
   0/1 when you're South and 7/8 when you're North; compute it with `trapPits`, never hardcode "Pit 1". It stays
   visible when the tutor modal is closed.
