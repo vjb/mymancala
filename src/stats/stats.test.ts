@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { StatEvent, LeakTag, mergeEvents, appendEvent, loadEvents, EVENTS_KEY } from './events';
-import { leakStats, biggestLeak, drillStates, drillQueue, ratingFromEvents, suggestOpponent, DRILL_STEPS } from './derive';
+import {
+  leakStats, biggestLeak, drillStates, drillQueue, ratingFromEvents, suggestOpponent, DRILL_STEPS,
+  graduatedCues, cueReadyToFade, regretBySupport,
+} from './derive';
 import { leakTags } from '../match/tags';
 import { BOT_RATINGS } from '../trainer/rating';
 
@@ -113,5 +116,34 @@ describe('leak tags', () => {
     const b = [0, 0, 0, 0, 1, 1, 20, 0, 0, 0, 0, 1, 1, 24];
     expect(leakTags({ board: b, player: 0, played: 4, best: 5, regret: 2, exact: true })).toContain('endgame_error');
     expect(leakTags({ board: b, player: 0, played: 4, best: 5, regret: 2, exact: false })).not.toContain('endgame_error');
+  });
+});
+
+describe('training wheels and honest progress (L2 review)', () => {
+  const cue = (id: string, t: number, type: 'cue_graduated' | 'cue_restored', name: string): StatEvent =>
+    (type === 'cue_graduated' ? { ...base(id, t), type, cue: name, by: 'coach' } : { ...base(id, t), type, cue: name }) as StatEvent;
+
+  it('graduate then restore replays in order', () => {
+    const ev = [cue('c1', 1, 'cue_graduated', 'freeTurnChips'), cue('c2', 2, 'cue_restored', 'freeTurnChips'), cue('c3', 3, 'cue_graduated', 'trapCues')];
+    expect([...graduatedCues(ev)]).toEqual(['trapCues']);
+  });
+
+  it('offers to fade a cue only after 5 games with no related slip', () => {
+    const games = (from: number) => Array.from({ length: 5 }, (_, i) => game(`g${from + i}`, (from + i) * 10, 'win'));
+    expect(cueReadyToFade(games(0).slice(0, 4))).toBeNull(); // not enough games
+    const withSlip = [...games(0), mistake('m1', 25, ['missed_match'])];
+    expect(cueReadyToFade(withSlip)).toBe('trapCues'); // free-turn chips still needed; traps clean
+    const clean = [...withSlip, ...games(10)]; // 5 more games after the slip, no slips
+    expect(cueReadyToFade(clean)).toBe('freeTurnChips');
+    expect(cueReadyToFade([...clean, cue('c1', 999, 'cue_graduated', 'freeTurnChips')])).toBe('trapCues');
+  });
+
+  it('splits stones lost per move by coaching (on your own is the honest number)', () => {
+    const g = (id: string, t: number, avg: number, coached: boolean): StatEvent =>
+      ({ ...base(id, t), type: 'game_finished', bot: 'gary', side: 0, result: 'win', myScore: 25, oppScore: 23, avgRegret: avg, coached, moves: [] } as StatEvent);
+    const r = regretBySupport([g('a', 1, 0.4, true), g('b', 2, 1.6, false), g('c', 3, 1.2, false)]);
+    expect(r.coached).toBeCloseTo(0.4);
+    expect(r.own).toBeCloseTo(1.4);
+    expect(regretBySupport([])).toEqual({ coached: null, own: null });
   });
 });
