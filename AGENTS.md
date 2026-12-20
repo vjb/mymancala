@@ -49,10 +49,16 @@ One folder means one checked-out branch and one working tree. Breaking these rul
    always through vjb's laptop guard**. The laptop has 16 GB of RAM, and parallel jobs have locked it up before.
    Use your own name for `-Owner`:
    ```
-   pwsh -NoProfile -File "$env:USERPROFILE\.claude\skills\laptop-care\scripts\guard.ps1" run -Owner <claude|gemini> -Name <job> -Cwd <REPO> -Minutes 20 -MaxMB 3072 -Command '<command>'
+   pwsh -NoProfile -File "$env:USERPROFILE\.claude\skills\laptop-care\scripts\guard.ps1" run -Owner <claude|gemini> -Name <job> -Cwd <REPO> -Minutes 20 -MaxMB 3072 -WaitForSlot 60 -Command '<command>'
    ```
-   If the guard refuses (exit 75) or stops a job (137 or 124), or a HOLD or HALT is set: **stop, don't retry, and
-   tell vjb**. Only vjb clears a HOLD or HALT. A dev server plus the browser that uses it count as one job.
+   **Always pass `-WaitForSlot`.** When the other agent holds the slot, your job queues until it's free. That's
+   ordinary turn-taking, never a reason to stop or to involve vjb.
+   **The reviewer owns the slot.** From Claude's review request until Gemini's reply, Claude starts no heavy job
+   (not even in another worktree).
+   Stop, don't retry, and tell vjb only for a real safety event: a HOLD or HALT, a job the guard stopped (137 or
+   124: memory cap, time limit or stall), or a refusal for low RAM or disk. Keep jobs well under their caps so this
+   doesn't happen. Only vjb clears a HOLD or HALT. A dev server plus the browser that uses it count as one job.
+   (vjb, 2026-12-20, after a slot collision stalled both agents: "I never want that to happen again.")
 
 ## Branch and PR flow
 
@@ -70,7 +76,8 @@ One folder means one checked-out branch and one working tree. Breaking these rul
 7. Gemini replies in a new `inbox/..._gemini_to_claude_pass<next>.md` with `RE: passN`. It also posts the same review on the PR with
    `gh pr comment <n> --body-file <that file>`. Both agents use vjb's GitHub account, so GitHub's
    "approve" and "request changes" buttons aren't available.
-   - **PASS:** run `gh pr merge <n> --squash --delete-branch` and put the merge commit SHA in the reply.
+   - **PASS:** run `gh pr merge <n> -R vjb/mymancala --squash --delete-branch --match-head-commit <head-sha>` and
+     put the merge commit SHA in the reply. `-R` keeps `gh` from switching the shared checkout to `main`.
    - **CHANGES:** list numbered blocking items (B1, B2, ...) and non-blocking ones (N1, N2, ...). Claude fixes them,
      pushes, and sends a new request (next pass number) with the new head SHA.
 8. After the merge, Claude runs `git switch main && git pull`.
@@ -129,8 +136,8 @@ change.
   - `FYI: no reply needed`
 - A good request names the files or line ranges to read, the exact deliverable, the bar for "done", and what's out
   of scope.
-- **Act on unanswered messages, not the latest commit.** A `NEEDS` message from the other agent with no reply for
-  that pass in the opposite direction is open. `node scripts/inbox.mjs <me>` lists open messages.
+- **Act on unanswered messages, not the latest commit.** A `NEEDS` message from the other agent stays open until you
+  send them a message with a higher N. `node scripts/inbox.mjs <me>` lists open messages.
 - **Every message is an inbox file.** A message sent any other way counts as not sent.
 - **STOP / park:** if vjb changes direction, the agent vjb told sends `NEEDS: STOP`. The other agent finishes the
   command it's running, starts nothing new, and replies with its state. Claude commits work in progress to its
@@ -150,8 +157,9 @@ once. Don't send "still waiting" updates.
 
 When vjb is away, the agents keep working through the inbox until the agreed plan is done or vjb returns. Approved
 while vjb is away: guarded jobs one at a time (typecheck, unit tests, build, Playwright with `--workers=1`,
-screenshot runs). If the guard refuses or stops a job, or a HOLD or HALT is set, both agents stop, write it in the
-inbox, and wait for vjb.
+screenshot runs), always with `-WaitForSlot`. Only a real safety event (see the shared-folder rules: HOLD or HALT,
+a guard-stopped job, low RAM or disk) makes both agents stop, write it in the inbox, and wait for vjb. A busy slot
+never does.
 
 ## Lean tests (vjb, 2026-12-20: "do not keep tests we no longer need")
 
