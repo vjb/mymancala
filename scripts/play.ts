@@ -66,7 +66,9 @@ try {
   // What the persona would read: turn status, stores, pits (disclosed as a stand-in for eyes).
   const state = await page.evaluate(() => {
     const txt = (sel: string) => document.querySelector(sel)?.textContent?.trim() ?? '';
-    const pits = Array.from({ length: 14 }, (_, i) => txt(`[data-testid="pit-count-${i}"]`) || txt(`[data-testid="store-${i}"]`));
+    // Pits show their count; stores show "P1" + count, so keep just the trailing number for stores.
+    const pits = Array.from({ length: 14 }, (_, i) =>
+      txt(`[data-testid="pit-count-${i}"]`) || (txt(`[data-testid="store-${i}"]`).match(/(\d+)\s*$/)?.[1] ?? ''));
     return { turn: txt('[data-testid="turn-indicator"]'), coach: txt('[data-testid="tutor-modal"]').slice(0, 220), pits };
   });
   console.log(JSON.stringify(state));
