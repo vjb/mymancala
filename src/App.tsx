@@ -56,7 +56,7 @@ function MancalaGame() {
   ), [activePreset, lenses]);
 
   const [mobileTab, setMobileTab] = useState<'board' | 'analysis' | 'settings'>('board');
-  const [evalBarCollapsed, setEvalBarCollapsed] = useState(false);
+  const [evalBarCollapsed, setEvalBarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640); // phones: board first
   const [expandedAnalysisPit, setExpandedAnalysisPit] = useState<number | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [gameReviewOpen, setGameReviewOpen] = useState(false);
@@ -167,7 +167,7 @@ function MancalaGame() {
               showHints={lenses.bestMoveMarks} showErrorRate={lenses.errorRate}
               matchStats={game.state.matchStats} currentPlayer={game.state.currentPlayer}
               isGameOver={game.state.isGameOver} gameMode={game.state.gameMode}
-              humanPlayer={game.state.humanPlayer} searchDepth={game.state.searchDepth}
+              humanPlayer={game.state.humanPlayer} searchDepth={game.analysisDepth || game.state.searchDepth}
               colorblindSafe={colorblindSafe} theme={theme} currentSkin={currentSkin}
               isExact={game.isExactAnalysis}
             />
@@ -277,7 +277,7 @@ function MancalaGame() {
         audienceOpen={audienceOpen} setAudienceOpen={setAudienceOpen} legendOpen={legendOpen} setLegendOpen={setLegendOpen}
         botSelectOpen={botSelectOpen} setBotSelectOpen={setBotSelectOpen} selectedBotId={game.state.selectedBotId} onSelectBot={game.handleSetBot}
         currentSkin={currentSkin} gameReviewData={gameReviewData} colorblindSafe={colorblindSafe}
-        onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => setMobileTab('analysis')}
+        onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => { setMobileTab('analysis'); window.dispatchEvent(new Event('mancala-open-drills')); }}
         diagResults={diagResults} isDiagRunning={isDiagRunning} handleRunDiagnostics={handleRunDiagnostics}
         handleSelectProfile={handleSelectProfile} theme={theme} houseRule={Boolean(game.state.rules.matchFreeTurn)}
       />

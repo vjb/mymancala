@@ -37,6 +37,8 @@ interface BoardProps {
   showFreeTurns?: boolean;
   /** The side the learner plays: house-rule cues only show on that side's turn (not the bot's). */
   cueSide?: number;
+  /** Phone-size geometry at any screen width (for boards inside narrow panels such as drills). */
+  compact?: boolean;
 }
 
 export const Board: React.FC<BoardProps> = ({
@@ -62,7 +64,8 @@ export const Board: React.FC<BoardProps> = ({
   tapTwice = false,
   rules,
   showFreeTurns = false,
-  cueSide
+  cueSide,
+  compact = false
 }) => {
   const { t } = useTranslation();
 
@@ -127,12 +130,12 @@ export const Board: React.FC<BoardProps> = ({
     /* CRITICAL: Explicit dir="ltr" ensures the physical board layout NEVER mirrors in RTL locales! */
     <div
       dir="ltr"
-      className={`relative p-1.5 sm:p-5 rounded-3xl sm:rounded-4xl border-2 sm:border-4 shadow-2xl transition-all duration-300 ${theme.boardBg} ${theme.boardBorder} w-full overflow-hidden`}
+      className={`relative ${compact ? 'p-1.5 rounded-3xl border-2' : 'p-1.5 sm:p-5 rounded-3xl sm:rounded-4xl border-2 sm:border-4'} shadow-2xl transition-all duration-300 ${theme.boardBg} ${theme.boardBorder} w-full overflow-hidden`}
     >
       {/* Inlay Trim */}
       <div className={`absolute inset-1 sm:inset-2 border ${theme.boardTrim} rounded-xl sm:rounded-2xl pointer-events-none`} />
 
-      <div className="relative flex items-center justify-between gap-1 sm:gap-3">
+      <div className={`relative flex items-center justify-between ${compact ? 'gap-1' : 'gap-1 sm:gap-3'}`}>
         {/* Left Store: Player 2 (North) */}
         <StorePit
           storeIndex={P2_STORE}
@@ -147,12 +150,13 @@ export const Board: React.FC<BoardProps> = ({
           theme={theme}
           onSandboxAdjust={(delta) => onSandboxAdjust(P2_STORE, delta)}
           bigMode={bigMode}
+          compact={compact}
         />
 
         {/* Center Playable Pits */}
-        <div className="flex-1 flex flex-col gap-2 sm:gap-3.5 min-w-0">
+        <div className={`flex-1 flex flex-col ${compact ? 'gap-2' : 'gap-2 sm:gap-3.5'} min-w-0`}>
           {/* North Row (Indices 12 down to 7) */}
-          <div className="grid grid-cols-6 gap-0.5 sm:gap-2.5">
+          <div className={`grid grid-cols-6 ${compact ? 'gap-0.5' : 'gap-0.5 sm:gap-2.5'}`}>
             {northPits.map((pitIndex) => {
               const stones = displayBoard[pitIndex];
               const isLegal = currentPlayer === 1 && stones > 0 && !isGameOver && !animatingState && !isMoveLocked.current;
@@ -182,6 +186,7 @@ export const Board: React.FC<BoardProps> = ({
                   isCurrentTurn={currentPlayer === 1}
                   onKeyDown={(e) => handlePitKeyDown(pitIndex, e)}
                   cues={cuesFor(pitIndex)}
+                  compact={compact}
                   onClick={() => {
                     if (gameMode === 'sandbox') onSandboxAdjust(pitIndex, 1);
                     else if (isLegal) onPitClick(pitIndex);
@@ -213,7 +218,7 @@ export const Board: React.FC<BoardProps> = ({
           </div>
 
           {/* South Row (Indices 0 to 5) */}
-          <div className="grid grid-cols-6 gap-0.5 sm:gap-2.5">
+          <div className={`grid grid-cols-6 ${compact ? 'gap-0.5' : 'gap-0.5 sm:gap-2.5'}`}>
             {southPits.map((pitIndex) => {
               const stones = displayBoard[pitIndex];
               const isLegal = currentPlayer === 0 && stones > 0 && !isGameOver && !animatingState && !isMoveLocked.current;
@@ -243,6 +248,7 @@ export const Board: React.FC<BoardProps> = ({
                   isCurrentTurn={currentPlayer === 0}
                   onKeyDown={(e) => handlePitKeyDown(pitIndex, e)}
                   cues={cuesFor(pitIndex)}
+                  compact={compact}
                   onClick={() => {
                     if (gameMode === 'sandbox') onSandboxAdjust(pitIndex, 1);
                     else if (isLegal) onPitClick(pitIndex);
@@ -270,6 +276,7 @@ export const Board: React.FC<BoardProps> = ({
           theme={theme}
           onSandboxAdjust={(delta) => onSandboxAdjust(P1_STORE, delta)}
           bigMode={bigMode}
+          compact={compact}
         />
       </div>
     </div>

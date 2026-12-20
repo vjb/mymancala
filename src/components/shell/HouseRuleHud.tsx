@@ -40,7 +40,9 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
   });
   if (isGameOver) return null;
   const cell = `p-2 rounded-xl border flex flex-col gap-0.5 min-w-0 ${
-    currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]' : 'bg-black/30 border-white/10'
+    currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]'
+      : currentSkin === 'high-contrast' ? 'bg-black border-2 border-white text-white'
+      : 'bg-black/30 border-white/10'
   }`;
   const label = `text-xs font-bold uppercase tracking-wide ${theme.cardTextMuted}`;
 

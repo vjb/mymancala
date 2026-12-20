@@ -35,6 +35,9 @@ test.describe('M2 Trainer & Exact Solver E2E Tests', () => {
     const evalGauge = page.locator('[data-testid="eval-gauge"]');
     await expect(evalGauge).toBeVisible();
 
+    // Phones start with the gauge collapsed (board first); expand it to check the label.
+    const showBar = page.getByTitle('Expand advantage gauge');
+    if (await showBar.isVisible()) await showBar.click();
     // Check advantage bar lead label
     const leadLabel = page.locator('[data-testid="eval-lead-label"]');
     await expect(leadLabel).toBeVisible();

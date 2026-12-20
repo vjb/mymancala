@@ -31,6 +31,8 @@ interface PitButtonProps {
   tapTwice?: boolean;
   isCurrentTurn?: boolean;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  /** Fixed phone-size geometry regardless of screen width. */
+  compact?: boolean;
   /** Matching House Rule cues (see highlights.ts). */
   cues?: {
     previewPathPits?: readonly number[];
@@ -43,6 +45,7 @@ interface PitButtonProps {
 }
 
 export const PitButton: React.FC<PitButtonProps> = ({
+  compact = false,
   pitIndex,
   label,
   stones,
@@ -200,8 +203,8 @@ export const PitButton: React.FC<PitButtonProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
-      className={`relative flex flex-col items-center justify-between px-0.5 py-1 sm:p-2 rounded-xl sm:rounded-2xl transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
-        bigMode ? 'min-h-[56px] min-w-0 sm:min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-0 sm:min-w-[44px] h-24 sm:h-36'
+      className={`relative flex flex-col items-center justify-between ${compact ? 'px-0.5 py-1 rounded-xl' : 'px-0.5 py-1 sm:p-2 rounded-xl sm:rounded-2xl'} transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
+        compact ? 'min-h-[50px] min-w-0 h-24' : bigMode ? 'min-h-[56px] min-w-0 sm:min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-0 sm:min-w-[44px] h-24 sm:h-36'
       } ${
         isSown
           ? 'ring-2 ring-amber-400 bg-amber-400/25 scale-[1.04] shadow-[0_0_18px_rgba(251,191,36,0.6)] animate-drop-ripple'
@@ -219,11 +222,12 @@ export const PitButton: React.FC<PitButtonProps> = ({
 
         {highlightStyle.badge && (
           <span
-            className={`px-0.5 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border leading-none ${highlightStyle.badge.color}`}
+            className={`px-0.5 xl:px-1.5 py-0.5 rounded text-xs font-extrabold border leading-none ${highlightStyle.badge.color}`}
             aria-hidden="true"
           >
-            <span className="sm:hidden">{highlightStyle.badge.short ?? highlightStyle.badge.text}</span>
-            <span className="hidden sm:inline">{highlightStyle.badge.text}</span>
+            {/* Words only where pits are wide enough to hold the pit number AND the word (xl); glyphs elsewhere. */}
+            <span className={compact ? '' : 'xl:hidden'}>{highlightStyle.badge.short ?? highlightStyle.badge.text}</span>
+            {!compact && <span className="hidden xl:inline">{highlightStyle.badge.text}</span>}
           </span>
         )}
       </div>

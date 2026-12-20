@@ -103,7 +103,9 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
     [events, currentId],
   );
   const muted = theme.cardTextMuted;
-  const card = currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]' : 'bg-black/30 border-white/10';
+  const card = currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]'
+    : currentSkin === 'high-contrast' ? 'bg-black border-2 border-white text-white'
+    : 'bg-black/30 border-white/10';
 
   return (
     <div className="flex flex-col gap-3" data-testid="match-trainer">
@@ -319,6 +321,7 @@ const DrillSession: React.FC<{
         onSandboxAdjust={noop}
         theme={theme}
         currentSkin={currentSkin}
+        compact
       />
       {result && (
         <div className="flex flex-col gap-2" data-testid="drill-feedback" aria-live="polite">

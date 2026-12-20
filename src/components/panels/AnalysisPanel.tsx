@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart3, Award, Trophy, ChevronDown, ChevronUp, CheckCircle2, AlertTriangle, ShieldAlert, HelpCircle, Bot, Sparkles, Brain, Calendar } from 'lucide-react';
 import { EvaluatedMove, RulesConfig } from '../../engine';
 import { MatchStats } from '../../game/gameTypes';
@@ -41,6 +41,8 @@ interface AnalysisPanelProps {
   onChallengeBot?: (botId: string) => void;
 }
 
+export const OPEN_DRILLS_EVENT = 'mancala-open-drills';
+
 export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   analysisResults,
   isAnalyzing,
@@ -71,6 +73,12 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 }) => {
   const dueDrills = useDueDrillCount();
   const [panelMode, setPanelMode] = useState<'moves' | 'drills' | 'puzzle'>('moves');
+  // "Practice Mistakes" (game review) asks for the Drills tab directly (Gemini N4).
+  useEffect(() => {
+    const open = () => setPanelMode('drills');
+    window.addEventListener(OPEN_DRILLS_EVENT, open);
+    return () => window.removeEventListener(OPEN_DRILLS_EVENT, open);
+  }, []);
 
   const calcPR = (loss: number, moves: number) => {
     if (moves === 0) return '0.00';
@@ -208,7 +216,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             </button>
           </div>
         </div>
-        <span className={`text-xs font-mono ${theme.cardTextMuted}`}>
+        <span className={`hidden sm:inline text-xs font-mono ${theme.cardTextMuted}`}>
           {panelMode === 'drills'
             ? 'Spaced Repetition'
             : panelMode === 'puzzle'

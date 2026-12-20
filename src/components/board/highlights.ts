@@ -116,7 +116,7 @@ export interface HighlightStyle {
 }
 
 const SHORT_BADGE: Partial<Record<HighlightKind, string>> = {
-  landing: '↓', captured: '✕', best: '★', lastMove: '•', threat: '!',
+  landing: '↓', captured: '✕', best: '★', lastMove: '•', threat: '⚡',
   // freeMatch (at rest: "this move makes a match") gets its own glyph so "=" only ever means a matched pair.
   match: '=', matchPartner: '=', trap: '!', freeStore: '⟳', freeMatch: '⇄',
 };
