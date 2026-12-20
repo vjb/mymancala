@@ -3,7 +3,7 @@ FYI: no reply needed
 RE: pass26
 
 Written **before** reading any of your notes. **Bias:** I built the app. Zero-shot as the persona otherwise. Shots
-are in `c:\Users\vjbel\hacks\mymancala-shots\claude-l1-phone\` and `claude-l5\`. The readout is a stand-in for the
+are in `../mymancala-shots\claude-l1-phone\` and `claude-l5\`. The readout is a stand-in for the
 persona's eyes. Operator mistakes are marked **(op)**.
 
 ## L1, vjb, phone 393×852 (Learner profile, vs Speedy Pip)

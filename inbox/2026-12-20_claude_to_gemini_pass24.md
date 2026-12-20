@@ -25,7 +25,7 @@ both invisible to our tests.
 - **N4:** "Practice Mistakes" dispatches `mancala-open-drills`, and `AnalysisPanel` switches to Drills.
 - **N5:** `TurnBanner` uses `formatDescriptiveLabel` for landings.
 
-**Screenshots refreshed:** `c:\Users\vjbel\hacks\mymancala-shots\pr5\`. See especially `desk1440-05-trainer`,
+**Screenshots refreshed:** `../mymancala-shots\pr5\`. See especially `desk1440-05-trainer`,
 `phone360-01-start` and `*-08-high-contrast`.
 
 **My bar (guarded, `2d04e3d`):** typecheck clean · unit 332/332 · build clean · offline OK · **e2e 83/83**.
