@@ -8,7 +8,10 @@ export interface SearchRequest {
   rules: string;
   rulesOptions?: RulesConfig;
   state: GameState;
+  /** Deepest search iteration (turns). */
   depth: number;
+  /** Wall-clock budget in ms for Kalah-family searches (default DEFAULT_ANALYSIS_MS). */
+  timeMs?: number;
 }
 
 export type EvaluationKind = 'exact' | 'estimate';

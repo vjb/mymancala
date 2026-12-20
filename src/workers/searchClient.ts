@@ -1,7 +1,5 @@
 import { SearchRequest, AnalysisResult, WorkerInMessage, WorkerOutMessage } from './protocol';
-import { analyzeAllMoves, EvaluatedMove } from '../engine';
-import { getRuleSet } from '../rules';
-import { countPlayableStones, solveExact, getTerminalScore } from '../solver/endgame';
+import { runAnalysis } from './analyze';
 
 export interface AnalyzeOptions {
   autoCancel?: boolean;
@@ -110,136 +108,15 @@ export class SearchClient {
             }
             return;
           }
-          const ruleSet = getRuleSet(req.rules, req.rulesOptions);
-          const unbanked = countPlayableStones(ruleSet, req.state);
-
-          if (unbanked <= 14) {
-            const exactSol = solveExact(ruleSet, req.state, 300_000);
-            if (exactSol) {
-              const legalMoves = ruleSet.legalMoves(req.state);
-              const evaluatedMoves: EvaluatedMove[] = legalMoves.map(pit => {
-                const res = ruleSet.apply(req.state, pit);
-                let childValue: number;
-                let childPV: number[] = [pit];
-
-                if (res.state.over || ruleSet.isTerminal(res.state)) {
-                  const termScore = getTerminalScore(ruleSet, res.state);
-                  childValue = res.state.turn === req.state.turn ? termScore : -termScore;
-                } else if (res.state.turn === req.state.turn) {
-                  const sol = solveExact(ruleSet, res.state, 50_000);
-                  childValue = sol ? sol.value : 0;
-                  if (sol) childPV = [pit, ...sol.best];
-                } else {
-                  const sol = solveExact(ruleSet, res.state, 50_000);
-                  childValue = sol ? -sol.value : 0;
-                  if (sol) childPV = [pit, ...sol.best];
-                }
-
-                const winProb = childValue > 0 ? 1.0 : childValue === 0 ? 0.5 : 0.0;
-
-                return {
-                  pit,
-                  label: ruleSet.layout.label(pit),
-                  score: childValue,
-                  winProb,
-                  pv: childPV,
-                  freeTurn: res.extraTurn,
-                  captures: res.captured,
-                  resultingBoard: res.state.board,
-                  rank: 1,
-                  equityLoss: 0,
-                  scoreDiff: 0,
-                  classification: 'Excellent (Best)',
-                  badgeColor: 'bg-emerald-500/25 text-emerald-300 border-emerald-400',
-                  exact: true
-                };
-              });
-
-              evaluatedMoves.sort((a, b) => b.score - a.score);
-              const bestScore = evaluatedMoves[0]?.score ?? exactSol.value;
-
-              const gradedMoves = evaluatedMoves.map((m, rank) => {
-                const lossStones = bestScore - m.score;
-                const equityLoss = (bestScore > 0 ? 1 : 0) - (m.score > 0 ? 1 : 0);
-                let classification: EvaluatedMove['classification'] = 'Excellent (Best)';
-                let badgeColor = 'bg-emerald-500/25 text-emerald-300 border-emerald-400';
-
-                if (lossStones === 0) {
-                  classification = 'Excellent (Best)';
-                } else if (lossStones <= 1) {
-                  classification = 'Good';
-                  badgeColor = 'bg-teal-500/20 text-teal-300 border-teal-500/30';
-                } else if (lossStones <= 2) {
-                  classification = 'Inaccuracy';
-                  badgeColor = 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30';
-                } else if (lossStones <= 4) {
-                  classification = 'Mistake';
-                  badgeColor = 'bg-amber-600/25 text-amber-300 border-amber-600/40';
-                } else {
-                  classification = 'Blunder';
-                  badgeColor = 'bg-rose-600/25 text-rose-300 border-rose-600/40';
-                }
-
-                return {
-                  ...m,
-                  rank: rank + 1,
-                  equityLoss,
-                  scoreDiff: lossStones,
-                  classification,
-                  badgeColor
-                };
-              });
-
-              const bestVal = exactSol.value;
-              const winPct = bestVal > 0 ? 100 : bestVal === 0 ? 50 : 0;
-              this.pendingPromises.delete(id);
-              if (this.activeRequestId === id) {
-                this.activeRequestId = null;
-              }
-              resolve({
-                id,
-                score: exactSol.value,
-                winProb: bestVal > 0 ? 1.0 : bestVal === 0 ? 0.5 : 0.0,
-                pv: exactSol.best,
-                evaluatedMoves: gradedMoves,
-                depth: 0,
-                exact: true,
-                evaluation: {
-                  value: exactSol.value,
-                  kind: 'exact',
-                  winPct,
-                  nodes: exactSol.nodes
-                }
-              });
-              return;
-            }
-          }
-
-          const moves = analyzeAllMoves(
-            req.state.board,
-            req.state.turn,
-            req.depth,
-            ruleSet
-          );
-          const bestMove = moves[0];
           this.pendingPromises.delete(id);
           if (this.activeRequestId === id) {
             this.activeRequestId = null;
           }
-          resolve({
-            id,
-            score: bestMove ? bestMove.score : 0,
-            winProb: bestMove ? bestMove.winProb : 0.5,
-            pv: bestMove ? bestMove.pv : [],
-            evaluatedMoves: moves,
-            depth: req.depth,
-            exact: false,
-            evaluation: {
-              value: bestMove ? (req.state.turn === 0 ? bestMove.score : -bestMove.score) / 3.5 : 0,
-              kind: 'estimate',
-              depth: req.depth
-            }
-          });
+          try {
+            resolve(runAnalysis({ ...req, id }));
+          } catch (err) {
+            reject(err);
+          }
         });
       });
     }

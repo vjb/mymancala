@@ -65,6 +65,8 @@ export interface EvaluatedMove {
   winProb: number;
   pv: number[];
   freeTurn: boolean;
+  /** Why the move gives another turn (Kalah family only). */
+  freeTurnKind?: 'store' | 'match' | null;
   captures: number;
   resultingBoard: number[];
   rank: number;

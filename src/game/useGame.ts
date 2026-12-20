@@ -1,9 +1,16 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useReducer } from 'react';
 import { GameStateRecord, GameAction, GameMode, SowSpeed, CoachSensitivity, TutorWarning, AnimatingState } from './gameTypes';
 import { gameReducer, createInitialGameState } from './gameReducer';
-import { P1_STORE, P2_STORE, P1_PITS, P2_PITS, simulateMove, RulesConfig, MoveSimulationResult, EvaluatedMove, analyzeAllMoves } from '../engine';
+import { P1_STORE, P2_STORE, P1_PITS, P2_PITS, simulateMove, RulesConfig, MoveSimulationResult, EvaluatedMove } from '../engine';
 import { kalahRuleSet, createKalahRuleSet, kalahVariantId } from '../rules';
 import { searchClient } from '../workers/searchClient';
+import { runAnalysis } from '../workers/analyze';
+
+/** Coach analysis: deepest iteration allowed, and its time budget per position (ms). */
+const COACH_MAX_DEPTH = 24;
+const COACH_TIME_MS = 400;
+/** Safety cap for the bot's own (depth-limited) search. */
+const BOT_TIME_MS = 2500;
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
 import { sounds } from '../sound';
@@ -222,6 +229,11 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     let isSubscribed = true;
     setIsAnalyzing(true);
 
+    // The bot plays at its persona's strength; the coach always analyses the human's positions at full
+    // strength (deepest search that fits the time budget), so advice never weakens against easy bots.
+    const isEngineTurnNow =
+      state.gameMode === 'ai_vs_ai' || (state.gameMode === 'pve' && state.currentPlayer !== state.humanPlayer);
+
     const promise = searchClient.analyze({
       rules: kalahVariantId(state.rules),
       rulesOptions: state.rules,
@@ -230,7 +242,8 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
         turn: state.currentPlayer as 0 | 1,
         over: state.isGameOver
       },
-      depth: state.searchDepth
+      depth: isEngineTurnNow ? state.searchDepth : COACH_MAX_DEPTH,
+      timeMs: isEngineTurnNow ? BOT_TIME_MS : COACH_TIME_MS
     });
     const reqId = searchClient.getCurrentRequestId();
 
@@ -248,7 +261,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       isSubscribed = false;
       searchClient.cancel(reqId);
     };
-  }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules]);
+  }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules, state.gameMode, state.humanPlayer]);
 
   // Move execution pipeline
   const executeMove = useCallback(async (pitIndex: number, force = false) => {
@@ -302,7 +315,14 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       let chosenEval = analysisResults.find(m => m.pit === pitIndex);
       let bestMovePit = analysisResults[0]?.pit;
       if (!chosenEval) {
-        const fastEvals = analyzeAllMoves(currentBoard, player, Math.min(2, state.searchDepth), state.rules);
+        const fastEvals = runAnalysis({
+          id: -1,
+          rules: kalahVariantId(state.rules),
+          rulesOptions: state.rules,
+          state: { board: currentBoard, turn: player as 0 | 1, over: false },
+          depth: 2,
+          timeMs: 50
+        }).evaluatedMoves;
         chosenEval = fastEvals.find(m => m.pit === pitIndex) || fastEvals[0];
         if (bestMovePit === undefined && fastEvals[0]) {
           bestMovePit = fastEvals[0].pit;
@@ -665,13 +685,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     }
     if (!analysisResults || analysisResults.length === 0) return 0;
     const top = analysisResults[0];
-    const rawP1Score = state.currentPlayer === 0 ? top.score : -top.score;
-    if (top.exact) {
-      // Exact solver: score is ALREADY true stone margin from perspective of current player!
-      return rawP1Score;
-    }
-    const stones = rawP1Score / 3.5;
-    return Math.round(stones * 10) / 10;
+    // Every analysis score is the final stone margin for the player to move (exact or estimated).
+    const p1Stones = state.currentPlayer === 0 ? top.score : -top.score;
+    return Math.round(p1Stones * 10) / 10;
   }, [state.isGameOver, state.board, state.currentPlayer, analysisResults]);
 
   const isExactAnalysis = useMemo(() => {
