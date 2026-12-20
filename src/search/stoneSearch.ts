@@ -40,14 +40,20 @@ export interface SearchResult {
   timedOut: boolean;
 }
 
-/** Evaluation weights (tuned with scripts/bot-tournament; see PR notes). */
+/**
+ * Evaluation weights, tuned with scripts/match-tournament.ts (paired games, both seats, vs the previous 0.5/0.6):
+ *  - grid, depth 4, 16 openings: 20W 2D 10L, +3.4 stones/game
+ *  - confirmation on 60 fresh openings, depth 4: 76W 5D 39L, +4.6
+ *  - depth 6, 24 fresh openings: 24W 2D 22L, -1.0 (neutral)
+ * Clearly stronger at shallow depth (easy bots, phone coach), no worse deeper.
+ */
 export interface EvalWeights { sideStone: number; freeTurnPit: number }
 
 export const EVAL_WEIGHTS: EvalWeights = {
   /** Value of a stone sitting on your side of the board (it is swept to you if the game ends now). */
-  sideStone: 0.5,
+  sideStone: 0.3,
   /** Value of each pit that would give its owner a free turn right now. */
-  freeTurnPit: 0.6,
+  freeTurnPit: 1.0,
 };
 
 const P1_PITS = [0, 1, 2, 3, 4, 5];
@@ -193,7 +199,7 @@ export function searchPosition(rs: RuleSet, root: GameState, opts: SearchOptions
           score = -negamax(r.state, depth - 1, -Infinity, Infinity, 0);
           pv = [prev.pit, ...pvFrom(r.state, depth - 1, 0)];
         }
-        scored.push({ ...prev, score, pv });
+        scored.push({ ...prev, score: score + 0, pv }); // + 0 turns -0 into 0
       }
       scored.sort((a, b) => b.score - a.score);
       completed = scored;

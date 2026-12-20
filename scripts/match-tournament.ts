@@ -13,6 +13,12 @@ import { GameState } from '../src/rules/types';
 
 const OPENINGS = Number(process.argv[2] ?? 40);
 const DEPTH = Number(process.argv[3] ?? 5);
+/** Opening seed base: use a fresh base to confirm a grid winner on openings it never saw. */
+const SEED = Number(process.argv[4] ?? 1000);
+/** Optional candidates instead of the grid, as sideStone:freeTurnPit pairs, e.g. 0.5:1.5,0.3:1.0 */
+const ONLY: EvalWeights[] | null = process.argv[5]
+  ? process.argv[5].split(',').map((p) => { const [a, b] = p.split(':').map(Number); return { sideStone: a, freeTurnPit: b }; })
+  : null;
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -45,7 +51,7 @@ function play(start: GameState, south: EvalWeights, north: EvalWeights): number 
 function duel(cand: EvalWeights, base: EvalWeights) {
   let w = 0, d = 0, l = 0, margin = 0;
   for (let i = 0; i < OPENINGS; i++) {
-    const start = opening(1000 + i);
+    const start = opening(SEED + i);
     for (const candIsSouth of [true, false]) {
       const m = candIsSouth ? play(start, cand, base) : -play(start, base, cand);
       margin += m;
@@ -64,9 +70,10 @@ for (const sideStone of [0.3, 0.5, 0.7, 0.9]) {
   }
 }
 
-console.log(`baseline ${JSON.stringify(base)}; ${OPENINGS} openings x 2 sides; depth ${DEPTH}`);
+const candidates = ONLY ?? grid;
+console.log(`baseline ${JSON.stringify(base)}; ${OPENINGS} openings x 2 sides; depth ${DEPTH}; seeds ${SEED}+`);
 console.log('sideStone freeTurnPit   W   D   L   mean');
-for (const c of grid) {
+for (const c of candidates) {
   const r = duel(c, base);
   console.log(
     `${c.sideStone.toFixed(1).padStart(9)} ${c.freeTurnPit.toFixed(1).padStart(11)} ${String(r.w).padStart(3)} ${String(r.d).padStart(3)} ${String(r.l).padStart(3)} ${r.mean.toFixed(2).padStart(6)}`,

@@ -40,7 +40,7 @@ describe('stone-scale search', () => {
       const exact = solveExact(rs, s, 2_000_000);
       if (!exact) continue;
       const res = searchPosition(rs, s, { maxDepth: 80, timeMs: 10_000 });
-      expect(res.moves[0].score).toBe(exact.value);
+      expect(res.moves[0].score).toBe(exact.value + 0); // + 0: the solver can return -0
       checked++;
     }
     expect(checked).toBeGreaterThanOrEqual(20);
@@ -101,7 +101,8 @@ describe('runAnalysis contract', () => {
   });
 
   it('reports exact only when every move was proven', () => {
-    const s = randomPosition(11, 8)!;
+    let s = null;
+    for (let seed = 11; !s; seed++) s = randomPosition(seed, 8);
     const res = runAnalysis({ id: 2, rules: 'kalah-match', state: s, depth: 6 });
     expect(res.exact).toBe(true);
     expect(res.evaluatedMoves.every((m) => m.exact)).toBe(true);
