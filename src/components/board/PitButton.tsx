@@ -200,8 +200,8 @@ export const PitButton: React.FC<PitButtonProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
-      className={`relative flex flex-col items-center justify-between p-1 sm:p-2 rounded-xl sm:rounded-2xl transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
-        bigMode ? 'min-h-[56px] min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-[44px] h-24 sm:h-36'
+      className={`relative flex flex-col items-center justify-between px-0.5 py-1 sm:p-2 rounded-xl sm:rounded-2xl transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
+        bigMode ? 'min-h-[56px] min-w-0 sm:min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-0 sm:min-w-[44px] h-24 sm:h-36'
       } ${
         isSown
           ? 'ring-2 ring-amber-400 bg-amber-400/25 scale-[1.04] shadow-[0_0_18px_rgba(251,191,36,0.6)] animate-drop-ripple'
@@ -214,13 +214,15 @@ export const PitButton: React.FC<PitButtonProps> = ({
     >
       {/* Pit Header & Single Highlight Badge */}
       <div className={`flex items-center justify-between w-full text-xs font-mono ${theme.cardTextMuted}`}>
-        <span className={`font-bold ${highlightStyle.badge ? 'hidden xs:inline sm:inline' : ''}`}>{label}</span>
+        <span className={`font-bold ${highlightStyle.badge ? 'hidden sm:inline' : ''}`}>{label}</span>
 
         {highlightStyle.badge && (
           <span
-            className={`px-1 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border ${highlightStyle.badge.color} ${highlightStyle.badge ? 'mx-auto xs:mx-0' : ''}`}
+            className={`px-1 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border mx-auto sm:mx-0 leading-none ${highlightStyle.badge.color}`}
+            aria-hidden="true"
           >
-            {highlightStyle.badge.text}
+            <span className="sm:hidden">{highlightStyle.badge.short ?? highlightStyle.badge.text}</span>
+            <span className="hidden sm:inline">{highlightStyle.badge.text}</span>
           </span>
         )}
       </div>

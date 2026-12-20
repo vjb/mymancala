@@ -123,12 +123,12 @@ export const Board: React.FC<BoardProps> = ({
     /* CRITICAL: Explicit dir="ltr" ensures the physical board layout NEVER mirrors in RTL locales! */
     <div
       dir="ltr"
-      className={`relative p-2.5 sm:p-5 rounded-3xl sm:rounded-4xl border-2 sm:border-4 shadow-2xl transition-all duration-300 ${theme.boardBg} ${theme.boardBorder} w-full overflow-hidden`}
+      className={`relative p-1.5 sm:p-5 rounded-3xl sm:rounded-4xl border-2 sm:border-4 shadow-2xl transition-all duration-300 ${theme.boardBg} ${theme.boardBorder} w-full overflow-hidden`}
     >
       {/* Inlay Trim */}
       <div className={`absolute inset-1 sm:inset-2 border ${theme.boardTrim} rounded-xl sm:rounded-2xl pointer-events-none`} />
 
-      <div className="relative flex items-center justify-between gap-1.5 sm:gap-3">
+      <div className="relative flex items-center justify-between gap-1 sm:gap-3">
         {/* Left Store: Player 2 (North) */}
         <StorePit
           storeIndex={P2_STORE}
@@ -148,7 +148,7 @@ export const Board: React.FC<BoardProps> = ({
         {/* Center Playable Pits */}
         <div className="flex-1 flex flex-col gap-2 sm:gap-3.5 min-w-0">
           {/* North Row (Indices 12 down to 7) */}
-          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
+          <div className="grid grid-cols-6 gap-0.5 sm:gap-2.5">
             {northPits.map((pitIndex) => {
               const stones = displayBoard[pitIndex];
               const isLegal = currentPlayer === 1 && stones > 0 && !isGameOver && !animatingState && !isMoveLocked.current;
@@ -209,7 +209,7 @@ export const Board: React.FC<BoardProps> = ({
           </div>
 
           {/* South Row (Indices 0 to 5) */}
-          <div className="grid grid-cols-6 gap-1 sm:gap-2.5">
+          <div className="grid grid-cols-6 gap-0.5 sm:gap-2.5">
             {southPits.map((pitIndex) => {
               const stones = displayBoard[pitIndex];
               const isLegal = currentPlayer === 0 && stones > 0 && !isGameOver && !animatingState && !isMoveLocked.current;

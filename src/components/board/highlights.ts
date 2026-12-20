@@ -111,13 +111,24 @@ export function getPitHighlight(ctx: PitHighlightContext): HighlightKind {
 
 export interface HighlightStyle {
   ringClass: string;
-  badge: { text: string; color: string } | null;
+  /** `short` is a one-glyph form for narrow phone pits (each meaning has its own glyph, never colour alone). */
+  badge: { text: string; color: string; short?: string } | null;
 }
+
+const SHORT_BADGE: Partial<Record<HighlightKind, string>> = {
+  landing: '↓', captured: '✕', best: '★', lastMove: '•', threat: '!',
+  match: '=', matchPartner: '=', trap: '!', freeStore: '⟳', freeMatch: '=',
+};
 
 /**
  * Returns Tailwind styling tokens for a given HighlightKind.
  */
 export function getHighlightStyle(kind: HighlightKind, skin = 'walnut'): HighlightStyle {
+  const style = baseHighlightStyle(kind, skin);
+  return style.badge ? { ...style, badge: { ...style.badge, short: SHORT_BADGE[kind] ?? style.badge.text } } : style;
+}
+
+function baseHighlightStyle(kind: HighlightKind, skin: string): HighlightStyle {
   const isHighContrast = skin === 'high-contrast';
 
   if (isHighContrast) {
