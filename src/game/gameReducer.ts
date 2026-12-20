@@ -1,5 +1,6 @@
 import { GameStateRecord, GameAction, MatchStats } from './gameTypes';
 import { createInitialState, simulateMove } from '../engine';
+import { KALAH_MATCH_OPTIONS } from '../rules/kalah';
 import { DEFAULT_BOT_ID, BOT_PERSONAS } from '../bots';
 
 export function createInitialGameState(stonesConfig = 4): GameStateRecord {
@@ -7,7 +8,7 @@ export function createInitialGameState(stonesConfig = 4): GameStateRecord {
   return {
     ...initialEngine,
     stonesConfig,
-    rules: { freeTurn: true, captureOpposite: true },
+    rules: { ...KALAH_MATCH_OPTIONS }, // the Matching House Rule is the default variant
     searchDepth: 5,
     gameMode: 'pve',
     humanPlayer: 0,

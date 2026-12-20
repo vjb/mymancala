@@ -11,6 +11,21 @@ export interface KalahOptions {
   freeTurn?: boolean;
   captureOpposite?: boolean;
   stonesPerPit?: number;
+  /** House rule: last stone in an own pit whose count then equals the opposite pit's count grants another turn. */
+  matchFreeTurn?: boolean;
+}
+
+/** The Matching House Rule variant: no captures, extra turn on a store landing or a mirror match. */
+export const KALAH_MATCH_OPTIONS: Readonly<Required<Omit<KalahOptions, 'stonesPerPit'>>> = {
+  freeTurn: true,
+  captureOpposite: false,
+  matchFreeTurn: true,
+};
+
+/** True when the last stone, landing in `pit` on `player`'s side, makes it equal to the opposite pit (house rule). */
+export function isMirrorMatch(board: readonly number[], player: Player, pit: number): boolean {
+  if (!(pitsForPlayer(player) as readonly number[]).includes(pit)) return false;
+  return board[pit] > 0 && board[pit] === board[oppositePit(pit)];
 }
 
 export function oppositePit(pit: number): number {
@@ -57,6 +72,7 @@ export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
   const freeTurn = options.freeTurn !== false;
   const captureOpposite = options.captureOpposite !== false;
   const stonesPerPit = options.stonesPerPit ?? 4;
+  const matchFreeTurn = options.matchFreeTurn === true;
 
   const layout: BoardLayout = {
     rows: 2,
@@ -67,8 +83,8 @@ export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
   };
 
   return {
-    id: 'kalah',
-    name: 'Kalah',
+    id: matchFreeTurn ? 'kalah-match' : 'kalah',
+    name: matchFreeTurn ? 'Kalah (Matching House Rule)' : 'Kalah',
     layout,
 
     initial(): GameState {
@@ -141,6 +157,12 @@ export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
         }
       }
 
+      // Matching House Rule: last stone in an own pit that now equals the opposite pit grants another turn.
+      // Nothing is captured or moved.
+      if (matchFreeTurn && !earnedFreeTurn && capturedStones === 0 && isMirrorMatch(newBoard, player, lastLanding)) {
+        earnedFreeTurn = true;
+      }
+
       // Check Game Termination
       const p1Empty = KALAH_P1_PITS.every(p => newBoard[p] === 0);
       const p2Empty = KALAH_P2_PITS.every(p => newBoard[p] === 0);
@@ -194,10 +216,11 @@ export function createKalahRuleSet(options: KalahOptions = {}): RuleSet {
     },
 
     key(s: GameState): string {
-      return `${s.board.join(',')}_p${s.turn}_r${freeTurn ? 1 : 0}${captureOpposite ? 1 : 0}`;
+      return `${s.board.join(',')}_p${s.turn}_r${freeTurn ? 1 : 0}${captureOpposite ? 1 : 0}${matchFreeTurn ? 1 : 0}`;
     }
   };
 }
 
 export const kalahRules = createKalahRuleSet;
 export const kalahRuleSet = createKalahRuleSet();
+export const kalahMatchRuleSet = createKalahRuleSet(KALAH_MATCH_OPTIONS);

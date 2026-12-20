@@ -104,6 +104,7 @@ export const en = {
   'settings.instantToggle': 'Instant Sowing Animations',
   'settings.bonusTurnToggle': 'Store Finish = Bonus Turn',
   'settings.captureToggle': 'Opposite Pit Capture',
+  'settings.matchToggle': 'Matching House Rule (extra turn on a match)',
   'settings.diagnosticsBtn': 'Run Pre-Flight Invariant Tests',
   'settings.language': 'Language / اللغة / Idioma:',
   'settings.tutorialBtn': 'How to Play (Interactive Tutorial)',

@@ -626,7 +626,27 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <input
             type="checkbox"
             checked={rules.captureOpposite}
-            onChange={(e) => onChangeRules({ captureOpposite: e.target.checked })}
+            onChange={(e) =>
+              // Captures and the Matching House Rule are mutually exclusive variants.
+              onChangeRules(e.target.checked ? { captureOpposite: true, matchFreeTurn: false } : { captureOpposite: false })
+            }
+            className="rounded accent-amber-500"
+          />
+        </label>
+
+        <label className="flex items-center justify-between text-xs font-semibold cursor-pointer">
+          <span>{t('settings.matchToggle')}</span>
+          <input
+            type="checkbox"
+            data-testid="rules-match-toggle"
+            checked={rules.matchFreeTurn === true}
+            onChange={(e) =>
+              onChangeRules(
+                e.target.checked
+                  ? { matchFreeTurn: true, captureOpposite: false, freeTurn: true }
+                  : { matchFreeTurn: false }
+              )
+            }
             className="rounded accent-amber-500"
           />
         </label>
@@ -639,7 +659,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             Global Mancala Variants
           </span>
           <span className={`text-xs font-mono ${currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'text-slate-400'}`}>
-            5 RuleSets
+            {Object.keys(VARIANT_METADATA).length} RuleSets
           </span>
         </div>
         <div className="flex flex-col gap-1.5 text-xs">

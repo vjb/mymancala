@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback, useRef, useReducer } from 'r
 import { GameStateRecord, GameAction, GameMode, SowSpeed, CoachSensitivity, TutorWarning, AnimatingState } from './gameTypes';
 import { gameReducer, createInitialGameState } from './gameReducer';
 import { P1_STORE, P2_STORE, P1_PITS, P2_PITS, simulateMove, RulesConfig, MoveSimulationResult, EvaluatedMove, analyzeAllMoves } from '../engine';
-import { kalahRuleSet, createKalahRuleSet } from '../rules';
+import { kalahRuleSet, createKalahRuleSet, kalahVariantId } from '../rules';
 import { searchClient } from '../workers/searchClient';
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
@@ -53,7 +53,8 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       const options = saved.options ?? {
         stonesPerPit: 4,
         freeTurn: true,
-        captureOpposite: true
+        captureOpposite: true,
+        matchFreeTurn: false
       };
       const stonesPerPit = typeof options.stonesPerPit === 'number' && options.stonesPerPit > 0
         ? options.stonesPerPit
@@ -73,14 +74,16 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     const options = savedGamePrompt.options ?? {
       stonesPerPit: 4,
       freeTurn: true,
-      captureOpposite: true
+      captureOpposite: true,
+      matchFreeTurn: false
     };
     const stonesPerPit = typeof options.stonesPerPit === 'number' && options.stonesPerPit > 0
       ? options.stonesPerPit
       : 4;
     const rulesConfig: RulesConfig = {
       freeTurn: options.freeTurn !== false,
-      captureOpposite: options.captureOpposite !== false
+      captureOpposite: options.captureOpposite !== false,
+      matchFreeTurn: options.matchFreeTurn === true
     };
     const ruleSet = createKalahRuleSet({ ...rulesConfig, stonesPerPit });
     const replay = replayGameFromHistory(ruleSet, savedGamePrompt.history);
@@ -151,11 +154,12 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       const history = state.moveHistory.map(m => m.pit);
       saveGameSession({
         version: 1,
-        rulesId: 'kalah',
+        rulesId: kalahVariantId(state.rules),
         options: {
           stonesPerPit: state.stonesConfig,
           freeTurn: state.rules.freeTurn,
-          captureOpposite: state.rules.captureOpposite
+          captureOpposite: state.rules.captureOpposite,
+          matchFreeTurn: state.rules.matchFreeTurn === true
         },
         history,
         mode: state.gameMode,
@@ -219,7 +223,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     setIsAnalyzing(true);
 
     const promise = searchClient.analyze({
-      rules: 'kalah',
+      rules: kalahVariantId(state.rules),
       rulesOptions: state.rules,
       state: {
         board: state.board,

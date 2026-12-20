@@ -10,6 +10,7 @@ export interface SavedGameV1 {
     stonesPerPit: number;
     freeTurn: boolean;
     captureOpposite: boolean;
+    matchFreeTurn?: boolean;
   };
   history: number[];
   mode: 'pve' | 'pvp' | 'ai_vs_ai' | 'sandbox';

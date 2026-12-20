@@ -26,6 +26,8 @@ export const P2_PITS = KALAH_P2_PITS;
 export interface RulesConfig {
   freeTurn: boolean;
   captureOpposite: boolean;
+  /** Matching House Rule (variant `kalah-match`). */
+  matchFreeTurn?: boolean;
 }
 
 // Legacy UI GameState interface preserved for callers

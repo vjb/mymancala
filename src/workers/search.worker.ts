@@ -3,9 +3,9 @@ import { analyzeAllMoves, transpositionTable, EvaluatedMove } from '../engine';
 import { getRuleSet } from '../rules';
 import { countPlayableStones, solveExact, getTerminalScore } from '../solver/endgame';
 
-function getRulesCacheKey(rules: string, options?: { freeTurn?: boolean; captureOpposite?: boolean }): string {
+function getRulesCacheKey(rules: string, options?: { freeTurn?: boolean; captureOpposite?: boolean; matchFreeTurn?: boolean }): string {
   if (!options) return rules;
-  return `${rules}_ft${options.freeTurn !== false ? 1 : 0}_co${options.captureOpposite !== false ? 1 : 0}`;
+  return `${rules}_ft${options.freeTurn !== false ? 1 : 0}_co${options.captureOpposite !== false ? 1 : 0}_mf${options.matchFreeTurn ? 1 : 0}`;
 }
 
 let activeRulesKey: string | null = null;
