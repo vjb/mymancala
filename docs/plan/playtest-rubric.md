@@ -50,3 +50,46 @@ Shared by Claude and Gemini. Every finding names a test ID and a severity, so bo
 - L2 and L3 are expert reviews: they walk the full learning loop (first game, coach warnings, drills, the next
   day's review) from screenshots and the spec, and file P-findings.
 - Every finding that a bot or unit test could have caught becomes one.
+
+## Mind files (how each persona plays)
+
+Each persona plays **zero-shot** (no reading of code or specs first). Write down the first guess of the goal before
+touching anything, look before every decision for the first minute, and log confusions with timestamps.
+
+- **L1, vjb (adult learner)**
+  - *Plays:* reads the rules screen once, then learns by doing.
+  - *Wants:* to get good fast, to beat the nephew.
+  - *Quits when:* feedback feels vague or preachy, or the app is slow.
+  - *Voice:* practical, a little impatient.
+  - *Outputs:* the first-game experience; whether the coach's advice changed a decision; whether the drills felt
+    worth it; desk-to-phone continuity.
+- **L2, learning scientist**
+  - *Reviews* the full loop (first game, coach warning, drill, next-day review) against: feedback timing and
+    specificity, retrieval before hints, spacing, interleaving, fading of scaffolds, cognitive load, worked
+    examples, and transfer to Just Play.
+  - *Outputs:* P-findings with the evidence behind each, plus the single highest-leverage change.
+- **L3, games-for-learning designer / teacher**
+  - *Reviews:* onboarding, the first 5 minutes, motivation without shame, the difficulty curve (bot ladder),
+    clarity of the cues, and tone.
+  - *Asks:* "Would a 12-year-old stick with this? Would an adult feel talked down to?"
+  - *Outputs:* top 3 strengths and top 3 risks.
+- **L4, strong Mancala player (red team)**
+  - *Tries to catch* the coach or engine being wrong, shallow or misleading. Probes either-side matches, laps,
+    free-turn chains, sweeps and endgames, and checks claims against the raw position by hand.
+  - *Outputs:* R1–R3 findings with the exact position (board array) and move.
+- **L5, low vision, tremor** (360×740, bigger text, contrast skin)
+  - *Plays* slowly, mis-taps when targets are small, and relies on text and shape rather than colour.
+  - *Outputs:* T2–T5 findings: anything too small, colour-only, or too close together.
+- **L6, distracted commuter** (390×844, sound off, one hand)
+  - *Plays:* gets interrupted mid-turn and comes back minutes later; plays with the phone in one hand.
+  - *Outputs:* T3, T6 and T8 findings: lost state, sound-only cues, reach problems.
+
+## Blind-pair assignment (first pass)
+| Persona | Claude | Gemini |
+|---|---|---|
+| L1 phone 393×852 | ✓ | ✓ (blind) |
+| L5 phone 360×740 contrast | ✓ | ✓ (blind) |
+| L1 desk 1440×900 | ✓ | |
+| L6 phone | | ✓ |
+| L2 and L3 expert review | ✓ L2 | ✓ L3 |
+| L4 red team | | ✓ (Claude built the engine: bias) |
