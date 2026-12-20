@@ -20,6 +20,7 @@ import { BotDialogueBubble } from './components/board/BotDialogueBubble';
 import { CoachPanel } from './components/panels/CoachPanel';
 import { AnalysisPanel } from './components/panels/AnalysisPanel';
 import { SettingsPanel } from './components/panels/SettingsPanel';
+import { useGraduatedCues } from './components/panels/MatchTrainer';
 import { HouseRuleHud } from './components/shell/HouseRuleHud';
 import { SettingsDrawer } from './components/modals/SettingsDrawer';
 import { useGame } from './game/useGame';
@@ -45,7 +46,7 @@ function MancalaGame() {
     setLenses(prev => toggleLens(prev, id, val));
   }, []);
 
-  const activePreset = detectPreset(lenses);
+  const activePreset = detectPreset(lenses), graduated = useGraduatedCues(); // graduated = faded training wheels
 
   const isAnalysisEmpty = useMemo(() => (
     activePreset === 'justPlay' ||
@@ -199,12 +200,12 @@ function MancalaGame() {
                 displayBoard={game.displayBoard} currentPlayer={game.state.currentPlayer}
                 isGameOver={game.state.isGameOver} animatingState={game.animatingState}
                 isMoveLocked={game.isMoveLocked} analysisResults={game.analysisResults}
-                showHints={lenses.bestMoveMarks} showThreats={lenses.threatPits}
+                showHints={lenses.bestMoveMarks} showThreats={lenses.threatPits && !graduated.has('trapCues')}
                 hoverPreview={game.hoverPreview} hoveredPit={game.hoveredPit}
                 setHoveredPit={game.setHoveredPit} tutorWarning={game.tutorWarning}
                 lastMovedPit={game.state.lastMovedPit} gameMode={game.state.gameMode}
                 onPitClick={game.handlePitClick} onSandboxAdjust={game.handleSandboxPitAdjust}
-                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview}
+                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview && !graduated.has('freeTurnChips')}
               />
             </div>
 

@@ -1,5 +1,21 @@
 import React from 'react';
 import { LayoutGrid, BarChart3, Sparkles, BookOpen, Settings } from 'lucide-react';
+import { useDueDrillCount } from '../panels/MatchTrainer';
+
+/** Drills due now: the nudge that makes spaced review actually happen (L2 review #1). */
+const DueBadge: React.FC = () => {
+  const due = useDueDrillCount();
+  if (!due) return null;
+  return (
+    <span
+      data-testid="drills-due-badge"
+      aria-label={`${due} drills due`}
+      className="absolute -top-2 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-xs font-bold leading-[18px] text-center"
+    >
+      {due}
+    </span>
+  );
+};
 
 interface BottomTrayProps {
   mobileTab: 'board' | 'analysis' | 'settings';
@@ -43,7 +59,10 @@ export const BottomTray: React.FC<BottomTrayProps> = ({
           mobileTab === 'analysis' ? theme.tabActiveText : theme.cardTextMuted
         }`}
       >
-        <BarChart3 className="w-5 h-5" />
+        <span className="relative">
+          <BarChart3 className="w-5 h-5" />
+          <DueBadge />
+        </span>
         <span className="text-floor text-xs font-semibold mt-0.5">Analysis</span>
       </button>
 

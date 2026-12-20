@@ -136,8 +136,47 @@ export function recentRegret(events: readonly StatEvent[], n = 5): number | null
   return games.reduce((a, g) => a + g.avgRegret, 0) / games.length;
 }
 
+/** Cues the player has graduated from (hidden), replaying graduate/restore events in order. */
 export function graduatedCues(events: readonly StatEvent[]): Set<string> {
-  return new Set(events.filter((e) => e.type === 'cue_graduated').map((e) => (e as Extract<StatEvent, { type: 'cue_graduated' }>).cue));
+  const out = new Set<string>();
+  for (const e of events) {
+    if (e.type === 'cue_graduated') out.add(e.cue);
+    else if (e.type === 'cue_restored') out.delete(e.cue);
+  }
+  return out;
+}
+
+/** The cues the trainer can fade, and the leak tags that show the player no longer needs them. */
+export const FADEABLE_CUES: Record<string, { label: string; tags: LeakTag[] }> = {
+  freeTurnChips: { label: 'the STORE / MATCH chips', tags: ['missed_match', 'missed_chain', 'bad_order'] },
+  trapCues: { label: 'the TRAP warnings', tags: ['left_trap', 'fed_match'] },
+};
+
+/**
+ * A cue is ready to fade once the player's last `games` finished games had no mistake with any of its tags
+ * (they're spotting it themselves). Already-graduated cues are skipped.
+ */
+export function cueReadyToFade(events: readonly StatEvent[], games = 5): string | null {
+  const finished = events.filter((e): e is Game => e.type === 'game_finished');
+  if (finished.length < games) return null;
+  const since = finished.length > games ? finished[finished.length - games - 1].t : 0;
+  const done = graduatedCues(events);
+  for (const [cue, { tags }] of Object.entries(FADEABLE_CUES)) {
+    if (done.has(cue)) continue;
+    const slipped = events.some((e) => e.type === 'mistake_logged' && e.t > since && e.tags.some((t) => tags.includes(t)));
+    if (!slipped) return cue;
+  }
+  return null;
+}
+
+/** Stones lost per move over the last `n` games, split by coaching (on your own is the honest progress number). */
+export function regretBySupport(events: readonly StatEvent[], n = 5): { coached: number | null; own: number | null } {
+  const games = gameHistory(events);
+  const avg = (gs: Game[]) => (gs.length ? gs.reduce((a, g) => a + g.avgRegret, 0) / gs.length : null);
+  return {
+    coached: avg(games.filter((g) => g.coached !== false).slice(0, n)),
+    own: avg(games.filter((g) => g.coached === false).slice(0, n)),
+  };
 }
 
 /**

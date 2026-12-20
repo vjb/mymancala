@@ -7,7 +7,7 @@ import { generateTacticalExplanation } from '../../tactics';
 import { SkinTheme } from '../../theme';
 import { PVDisplay } from './PVDisplay';
 import { DrillView } from './DrillView';
-import { MatchTrainer } from './MatchTrainer';
+import { MatchTrainer, useDueDrillCount } from './MatchTrainer';
 import { DailyPuzzleCard } from './DailyPuzzleCard';
 
 interface AnalysisPanelProps {
@@ -68,6 +68,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   isExact = false,
   onChallengeBot
 }) => {
+  const dueDrills = useDueDrillCount();
   const [panelMode, setPanelMode] = useState<'moves' | 'drills' | 'puzzle'>('moves');
 
   const calcPR = (loss: number, moves: number) => {
@@ -190,7 +191,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               }`}
             >
               <Brain className="w-3 h-3" />
-              <span>Drills</span>
+              <span>Drills{dueDrills > 0 ? ` (${dueDrills} due)` : ''}</span>
             </button>
             <button
               data-testid="tab-puzzle"

@@ -296,6 +296,8 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
   // House-rule trainer: log the human's mistakes (regret >= 2 stones) to the event log, once per position.
   const loggedMistakeKey = useRef<string | null>(null);
+  /** Regret of the move the player first chose in each position this game (board key -> stones). */
+  const firstChoiceRegret = useRef(new Map<string, number>());
   const logMistake = useCallback((board: number[], player: number, pit: number, moveEval: EvaluatedMove, best: EvaluatedMove | undefined) => {
     if (!state.rules.matchFreeTurn || state.gameMode !== 'pve' || player !== state.humanPlayer) return;
     if (!best || moveEval.scoreDiff < 2) return;
@@ -338,6 +340,10 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
         if (moveEval && shouldWarn && analysisResults[0]) {
           // The coach caught it before it was played; it's still a gap in the player's instincts, so it counts.
           logMistake(state.board, state.currentPlayer, pitIndex, moveEval, analysisResults[0]);
+          // Progress is judged on the player's FIRST choice: a blunder the coach caught still counts.
+          if (!firstChoiceRegret.current.has(state.board.join(','))) {
+            firstChoiceRegret.current.set(state.board.join(','), moveEval.scoreDiff);
+          }
           const explanation = state.rules.matchFreeTurn
             ? explainHouseRuleMove(state.board, state.currentPlayer, moveEval, analysisResults[0])
             : generateTacticalExplanation(state.board, state.currentPlayer, moveEval, analysisResults[0], state.rules);
@@ -593,6 +599,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   // House-rule trainer: record each finished game against a bot once (feeds rating, history, progress).
   const loggedGameKey = useRef<string | null>(null);
   useEffect(() => {
+    if (state.moveHistory.length === 0) firstChoiceRegret.current.clear(); // new game
+  }, [state.moveHistory.length]);
+  useEffect(() => {
     if (!state.isGameOver || !state.rules.matchFreeTurn || state.gameMode !== 'pve') return;
     const moves = state.moveHistory.map((m) => m.pit);
     const key = `${moves.join(',')}|${state.board.join(',')}`;
@@ -600,7 +609,10 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     loggedGameKey.current = key;
     const me = state.humanPlayer as 0 | 1;
     const mine = state.gameMovesHistory.filter((m) => m.player === me);
-    const avgRegret = mine.length ? mine.reduce((a, m) => a + (m.lossStones ?? 0), 0) / mine.length : 0;
+    const firstChoice = (m: (typeof mine)[number]) =>
+      (m.boardBeforeMove && firstChoiceRegret.current.get(m.boardBeforeMove.join(','))) ?? m.lossStones ?? 0;
+    const avgRegret = mine.length ? mine.reduce((a, m) => a + firstChoice(m), 0) / mine.length : 0;
+    const coached = Boolean(lenses.explanations || lenses.coach || lenses.threatPits || lenses.landingPreview);
     const myScore = state.board[me === 0 ? P1_STORE : P2_STORE];
     const oppScore = state.board[me === 0 ? P2_STORE : P1_STORE];
     appendEvent({
@@ -611,9 +623,10 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       myScore,
       oppScore,
       avgRegret: Math.round(avgRegret * 100) / 100,
+      coached,
       moves,
     });
-  }, [state.isGameOver, state.rules.matchFreeTurn, state.gameMode, state.moveHistory, state.board, state.humanPlayer, state.gameMovesHistory, state.selectedBotId]);
+  }, [state.isGameOver, state.rules.matchFreeTurn, state.gameMode, state.moveHistory, state.board, state.humanPlayer, state.gameMovesHistory, state.selectedBotId, lenses]);
 
   // AI bot turn automation with deliberate thinking pause
   useEffect(() => {

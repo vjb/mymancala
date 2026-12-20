@@ -3,7 +3,10 @@ import { Brain, Target, Swords, CheckCircle2, XCircle, ArrowRight } from 'lucide
 import { Board } from '../board/Board';
 import { SkinTheme } from '../../theme';
 import { StatEvent, LeakTag, loadEvents, appendEvent, EVENTS_CHANGED } from '../../stats/events';
-import { leakStats, biggestLeak, drillQueue, nextDrillDue, ratingFromEvents, recentRegret, suggestOpponent } from '../../stats/derive';
+import {
+  leakStats, biggestLeak, drillQueue, nextDrillDue, ratingFromEvents, regretBySupport, suggestOpponent,
+  graduatedCues, cueReadyToFade, FADEABLE_CUES,
+} from '../../stats/derive';
 import { BOT_RATINGS } from '../../trainer/rating';
 import { BOT_PERSONAS } from '../../bots';
 import { SearchClient } from '../../workers/searchClient';
@@ -39,6 +42,23 @@ export function useEventLog(): StatEvent[] {
   return events;
 }
 
+/** Drills due now (for the tray / tab badge). Re-checks every 30 s and on any new event. */
+export function useDueDrillCount(): number {
+  const events = useEventLog();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return useMemo(() => drillQueue(events, now).length, [events, now]);
+}
+
+/** Cues the player has graduated from (synced across devices with the event log). */
+export function useGraduatedCues(): Set<string> {
+  const events = useEventLog();
+  return useMemo(() => graduatedCues(events), [events]);
+}
+
 interface MatchTrainerProps {
   theme: any;
   currentSkin: SkinTheme;
@@ -58,7 +78,9 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
   const rating = useMemo(() => ratingFromEvents(events, BOT_RATINGS), [events]);
   const leaks = useMemo(() => leakStats(events), [events]);
   const top = useMemo(() => biggestLeak(events), [events]);
-  const regret = useMemo(() => recentRegret(events), [events]);
+  const regret = useMemo(() => regretBySupport(events), [events]);
+  const fadeCue = useMemo(() => cueReadyToFade(events), [events]);
+  const hidden = useMemo(() => graduatedCues(events), [events]);
   const next = useMemo(() => suggestOpponent(rating.rating, BOT_RATINGS), [rating.rating]);
   const queue = useMemo(() => drillQueue(events, now), [events, now]);
   const nextDue = useMemo(() => nextDrillDue(events), [events]);
@@ -82,11 +104,42 @@ export const MatchTrainer: React.FC<MatchTrainerProps> = ({ theme, currentSkin, 
       <div className={`p-3 rounded-xl border ${card} text-xs flex flex-wrap gap-x-4 gap-y-1`} data-testid="trainer-progress">
         <span><strong>Rating</strong> {rating.rating}</span>
         <span><strong>Games</strong> {rating.wins}W {rating.losses}L {rating.draws}D</span>
-        <span>
-          <strong>Stones lost per move</strong> {regret === null ? 'play a game to see' : regret.toFixed(2)}
+        <span data-testid="trainer-regret">
+          <strong>Stones lost per move</strong>{' '}
+          {regret.own === null && regret.coached === null
+            ? 'play a game to see'
+            : <>on your own {regret.own === null ? '(play a Just Play game)' : regret.own.toFixed(2)} · with coach {regret.coached === null ? '–' : regret.coached.toFixed(2)}</>}
           <span className={muted}> (last 5 games, lower is better)</span>
         </span>
       </div>
+
+      {/* Fading the training wheels (P3) */}
+      {fadeCue && (
+        <div className={`p-3 rounded-xl border ${card} text-xs flex items-center justify-between gap-2`} data-testid="fade-offer">
+          <span>You've spotted these yourself for 5 games. Hide {FADEABLE_CUES[fadeCue].label}?</span>
+          <button
+            data-testid="fade-accept"
+            onClick={() => appendEvent({ type: 'cue_graduated', cue: fadeCue, by: 'coach' })}
+            className="px-3 py-2 min-h-[44px] rounded-xl bg-emerald-600 text-white font-bold shrink-0"
+          >
+            Hide
+          </button>
+        </div>
+      )}
+      {hidden.size > 0 && (
+        <div className={`p-3 rounded-xl border ${card} text-xs flex flex-wrap items-center gap-2`} data-testid="hidden-cues">
+          <span className={muted}>Hidden while you practise:</span>
+          {[...hidden].map((cue) => (
+            <button
+              key={cue}
+              onClick={() => appendEvent({ type: 'cue_restored', cue })}
+              className="px-2.5 min-h-[36px] rounded-lg border border-white/15"
+            >
+              Show {FADEABLE_CUES[cue]?.label ?? cue} again
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Next opponent */}
       <div className={`p-3 rounded-xl border ${card} text-xs flex items-center justify-between gap-2`} data-testid="next-opponent">
@@ -161,7 +214,9 @@ const DrillSession: React.FC<{
   currentSkin: SkinTheme;
   card: string;
 }> = ({ drill, onNext, remaining, nextDue, now, theme, currentSkin, card }) => {
-  const [result, setResult] = useState<{ chosen: number; correct: boolean; chosenEval: EvaluatedMove; best: EvaluatedMove } | null>(null);
+  const [result, setResult] = useState<{ chosen: number; correct: boolean; close: boolean; chosenEval: EvaluatedMove; best: EvaluatedMove } | null>(null);
+  /** First wrong try: let them think again before revealing (only the first try counts for spacing). */
+  const [retry, setRetry] = useState<{ chosen: number; loss: number } | null>(null);
   const locked = useRef(false);
   const moveLock = useRef(false);
   const [judging, setJudging] = useState(false);
@@ -194,9 +249,18 @@ const DrillSession: React.FC<{
       const chosenEval = res.evaluatedMoves.find((m) => m.pit === pit);
       const best = res.evaluatedMoves[0];
       if (!chosenEval || !best) { locked.current = false; return; }
+      // Bands: within 0.5 stones = correct; within 1.5 = close (counts as correct, but shows the better move,
+      // because near-equal estimates can flip from search noise); worse = a miss.
       const correct = chosenEval.scoreDiff <= 0.5;
-      appendEvent({ type: 'drill_answered', mistakeId: drill.id, correct, chosen: pit });
-      setResult({ chosen: pit, correct, chosenEval, best });
+      const close = !correct && chosenEval.scoreDiff <= 1.5;
+      const firstTry = retry === null;
+      if (firstTry) appendEvent({ type: 'drill_answered', mistakeId: drill.id, correct: correct || close, chosen: pit });
+      if (!correct && !close && firstTry) {
+        setRetry({ chosen: pit, loss: chosenEval.scoreDiff });
+        locked.current = false;
+        return;
+      }
+      setResult({ chosen: pit, correct, close, chosenEval, best });
     } catch {
       locked.current = false; // let them try again
     } finally {
@@ -214,7 +278,13 @@ const DrillSession: React.FC<{
         <span className="font-bold flex items-center gap-1.5"><Brain className="w-4 h-4 text-emerald-400" /> Drill: {side} to move. Find the best move.</span>
         <span className={theme.cardTextMuted}>{remaining} due</span>
       </div>
-      <p className={theme.cardTextMuted} aria-live="polite">{judging ? 'Checking your move…' : 'No hints here: decide first, then see the answer.'}</p>
+      <p className={retry && !result ? 'text-amber-300 font-bold' : theme.cardTextMuted} aria-live="polite" data-testid="drill-prompt">
+        {judging
+          ? 'Checking your move…'
+          : retry && !result
+            ? `Not quite: ${formatDescriptiveLabel(retry.chosen)} costs about ${retry.loss.toFixed(1)} stones. Try once more.`
+            : 'No hints here: decide first, then see the answer.'}
+      </p>
       <Board
         displayBoard={drill.position}
         currentPlayer={drill.turn}
@@ -239,12 +309,14 @@ const DrillSession: React.FC<{
         <div className="flex flex-col gap-2" data-testid="drill-feedback" aria-live="polite">
           {result.correct ? (
             <p className="flex items-center gap-1.5 font-bold text-emerald-400"><CheckCircle2 className="w-4 h-4" /> Correct. {formatDescriptiveLabel(result.chosen)} is as good as the best move.</p>
+          ) : result.close ? (
+            <p className="flex items-start gap-1.5"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" /><span><strong>Close.</strong> {formatDescriptiveLabel(result.best.pit)} (★) is about {result.chosenEval.scoreDiff.toFixed(1)} stones better.</span></p>
           ) : (
             <p className="flex items-start gap-1.5"><XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" /><span><strong>Best was {formatDescriptiveLabel(result.best.pit)}</strong> (marked ★). {why}</span></p>
           )}
           <button
             data-testid="drill-next"
-            onClick={() => { locked.current = false; setResult(null); onNext(); }}
+            onClick={() => { locked.current = false; setResult(null); setRetry(null); onNext(); }}
             className="self-end px-3 py-2 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold flex items-center gap-1.5"
           >
             Next <ArrowRight className="w-4 h-4" />

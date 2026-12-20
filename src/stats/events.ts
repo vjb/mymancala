@@ -23,8 +23,10 @@ export type StatEvent =
       result: 'win' | 'loss' | 'draw';
       myScore: number;
       oppScore: number;
-      /** Average stones lost per move by the player. */
+      /** Average stones lost per move by the player, judged on their FIRST choice (before any coach take-back). */
       avgRegret: number;
+      /** Coaching (warnings/overlays) was on during the game. Progress on your own = coached false. */
+      coached?: boolean;
       moves: number[];
     })
   | (Base & {
@@ -38,7 +40,8 @@ export type StatEvent =
       tags: LeakTag[];
     })
   | (Base & { type: 'drill_answered'; mistakeId: string; correct: boolean; chosen: number })
-  | (Base & { type: 'cue_graduated'; cue: string; by: 'coach' | 'manual' });
+  | (Base & { type: 'cue_graduated'; cue: string; by: 'coach' | 'manual' })
+  | (Base & { type: 'cue_restored'; cue: string });
 
 export type NewEvent = StatEvent extends infer E ? (E extends StatEvent ? Omit<E, keyof Base> : never) : never;
 
