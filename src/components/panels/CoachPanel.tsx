@@ -2,6 +2,7 @@ import React from 'react';
 import { Sparkles, ShieldAlert, AlertTriangle, Bot, ChevronUp, ChevronDown } from 'lucide-react';
 import { TutorWarning } from '../../game/gameTypes';
 import { SkinTheme } from '../../theme';
+import { regretPhrase } from '../../match/explain';
 
 interface CoachPanelProps {
   warning: TutorWarning;
@@ -64,7 +65,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
               </span>
             </div>
             <div className="text-floor text-xs opacity-80 font-mono mt-0.5">
-              Sacrifices <strong className="underline font-bold text-rose-300">{(warning.eval.equityLoss * 100).toFixed(1)}%</strong> win equity compared to <strong>{warning.bestMove.label}</strong>
+              <strong className="underline font-bold">{regretPhrase(warning.eval)}</strong> compared to <strong>{warning.bestMove.label}</strong>
             </div>
           </div>
         </div>
@@ -162,7 +163,7 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
               <span>2. Opponent Response</span>
             </div>
             <p className="text-floor text-xs leading-relaxed opacity-90">
-              {warning.explanation.threat || "No immediate opponent capture, but concedes valuable tempo or defense."}
+              {warning.explanation.threat || "No immediate extra turn for your opponent, but the position gets worse."}
             </p>
           </div>
 

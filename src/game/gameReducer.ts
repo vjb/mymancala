@@ -97,6 +97,7 @@ export function gameReducer(state: GameStateRecord, action: GameAction): GameSta
           captures: capturedStones,
           classification,
           equityLoss: chosenEval.equityLoss,
+          lossStones: chosenEval.scoreDiff,
           boardBeforeMove: action.payload.boardBeforeMove,
           bestPit: action.payload.bestPit
         }

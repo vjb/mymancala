@@ -13,6 +13,7 @@ const COACH_TIME_MS = 400;
 const BOT_TIME_MS = 2500;
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
+import { explainHouseRuleMove } from '../match/explain';
 import { sounds } from '../sound';
 import { haptics } from '../haptics';
 import { BOT_PERSONAS, DEFAULT_BOT_ID, getBotReaction, BotReactionEvent } from '../bots';
@@ -310,13 +311,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
           : (moveEval?.classification === 'Mistake' || moveEval?.classification === 'Blunder');
 
         if (moveEval && shouldWarn && analysisResults[0]) {
-          const explanation = generateTacticalExplanation(
-            state.board,
-            state.currentPlayer,
-            moveEval,
-            analysisResults[0],
-            state.rules
-          );
+          const explanation = state.rules.matchFreeTurn
+            ? explainHouseRuleMove(state.board, state.currentPlayer, moveEval, analysisResults[0])
+            : generateTacticalExplanation(state.board, state.currentPlayer, moveEval, analysisResults[0], state.rules);
           setTutorWarning({
             pit: pitIndex,
             eval: moveEval,

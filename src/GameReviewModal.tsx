@@ -19,6 +19,8 @@ export interface MoveRecord {
   classification?: 'Best' | 'Good' | 'Inaccuracy' | 'Mistake' | 'Blunder' | string;
   grade?: MoveGrade;
   equityLoss?: number;
+  /** Stones lost versus the engine's best move (estimate, or exact in the endgame). */
+  lossStones?: number;
   boardBeforeMove?: number[];
   bestPit?: number;
 }

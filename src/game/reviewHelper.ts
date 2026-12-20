@@ -10,9 +10,10 @@ export function computeGameReviewData(state: GameStateRecord, activeBot: BotPers
   const p2Moves = state.gameMovesHistory.filter(m => m.player === 1);
   const calcAcc = (moves: MoveRecord[]) => {
     if (moves.length === 0) return 100;
-    const totalLoss = moves.reduce((sum, m) => sum + (m.equityLoss || 0), 0);
+    // Accuracy from stones lost per move: 0 stones/move = 100%, 4 stones/move = 20% (floor).
+    const totalLoss = moves.reduce((sum, m) => sum + (m.lossStones ?? 0), 0);
     const avgLoss = totalLoss / moves.length;
-    return Math.max(20, Math.min(100, Math.round(100 - avgLoss * 160)));
+    return Math.max(20, Math.min(100, Math.round(100 - avgLoss * 20)));
   };
   const p1Acc = calcAcc(p1Moves);
   const p2Acc = calcAcc(p2Moves);
@@ -41,14 +42,14 @@ export function computeGameReviewData(state: GameStateRecord, activeBot: BotPers
       turnNumber: idx + 1,
       player: m.player,
       pit: m.pit,
-      lossStones: m.equityLoss ? Math.round(m.equityLoss * 10) / 10 : 0,
+      lossStones: Math.round((m.lossStones ?? 0) * 10) / 10,
       grade: ((m.classification?.toLowerCase() as any) || 'good') as any,
       bestPit: m.bestPit,
       boardBeforeMove: m.boardBeforeMove,
       description: m.classification === 'Blunder'
-        ? `${formatDescriptiveLabel(m.pit)} was a severe blunder (-${((m.equityLoss || 0) * 10).toFixed(1)} stones)`
+        ? `${formatDescriptiveLabel(m.pit)} was a blunder (-${(m.lossStones ?? 0).toFixed(1)} stones)`
         : m.classification === 'Mistake'
-          ? `${formatDescriptiveLabel(m.pit)} conceded equity (-${((m.equityLoss || 0) * 10).toFixed(1)} stones)`
+          ? `${formatDescriptiveLabel(m.pit)} was a mistake (-${(m.lossStones ?? 0).toFixed(1)} stones)`
           : `Turn ${idx + 1}: Inaccuracy on ${formatDescriptiveLabel(m.pit)}`
     }))
     .filter(m => m.lossStones > 0.5)
