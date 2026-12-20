@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, Volume2, ArrowLeft, ArrowRight, RotateCcw, CheckCircle } from 'lucide-react';
-import { TUTORIAL_STEPS, applyMiniMove, MINI_P1_PITS } from '../../tutorial/miniKalah';
+import { tutorialSteps, applyMiniMove, MINI_P1_PITS } from '../../tutorial/miniKalah';
 import { useTranslation } from '../../i18n';
 import { speech } from '../../lib/speech';
 import { trapFocus } from '../../lib/a11y';
@@ -11,14 +11,18 @@ interface TutorialModalProps {
   onClose: () => void;
   onComplete?: () => void;
   currentSkin?: SkinTheme;
+  /** Teach the Matching House Rule step instead of captures. */
+  houseRule?: boolean;
 }
 
 export const TutorialModal: React.FC<TutorialModalProps> = ({
   isOpen,
   onClose,
   onComplete,
-  currentSkin = 'walnut'
+  currentSkin = 'walnut',
+  houseRule = false
 }) => {
+  const TUTORIAL_STEPS = tutorialSteps(houseRule);
   const { t, locale } = useTranslation();
   const theme = THEMES[currentSkin] || THEMES.walnut;
   const modalRef = useRef<HTMLDivElement>(null);
@@ -54,7 +58,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({
     if (currentStep.allowedMovePit === null) return;
     if (pitIndex !== currentStep.allowedMovePit) return;
 
-    const result = applyMiniMove({ board, turn: 0, over: false }, pitIndex);
+    const result = applyMiniMove({ board, turn: 0, over: false }, pitIndex, houseRule);
     setBoard(result.state.board);
     setStepSuccess(true);
 

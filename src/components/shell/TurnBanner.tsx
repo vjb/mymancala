@@ -116,7 +116,7 @@ export const TurnBanner: React.FC<TurnBannerProps> = ({
             <span className={`text-xs flex items-center space-x-1 ${theme.cardTextMuted}`}>
               <Eye className="w-3.5 h-3.5 text-amber-500 shrink-0" />
               <span className="truncate">
-                Landing: {hoverPreview.lastLanding === P1_STORE ? 'Your Store (Bonus Turn!)' : hoverPreview.lastLanding === P2_STORE ? 'Opponent Store' : `Pit ${hoverPreview.lastLanding + 1}`}
+                Landing: {hoverPreview.lastLanding === P1_STORE ? 'Your Store (Bonus Turn!)' : hoverPreview.lastLanding === P2_STORE ? 'Opponent Store' : formatDescriptiveLabel(hoverPreview.lastLanding)}
                 {hoverPreview.capturedStones > 0 && ` • Captures +${hoverPreview.capturedStones}!`}
               </span>
             </span>

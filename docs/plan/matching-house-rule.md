@@ -125,7 +125,10 @@ The phase descriptions below still define what each part must do.
   the worker never times out.
 
 ### PR 3: Overlays (all hidden in Just Play)
-- **Match highlighter:** pits (either side) that match now, or are one stone from matching.
+- **Match highlighter:** *(design change, agreed in review)* instead of static rings on pits that match now or are
+  one stone short, the board marks the **moves** that give a free turn (STORE / MATCH chips) and shows the matched
+  pair during a preview. That's actionable, and it keeps a novice's board at 3 or fewer cues (P6).
+  `matchingPits` and `nearMatchPits` remain in `insights.ts` for the HUD and future use.
 - **Trap warning:** a pit of yours that lets the opponent match and then hit their store next move. That's indices
   0/1 when you're South and 7/8 when you're North; compute it with `trapPits`, never hardcode "Pit 1". It stays
   visible when the tutor modal is closed.

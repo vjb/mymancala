@@ -20,6 +20,8 @@ import { BotDialogueBubble } from './components/board/BotDialogueBubble';
 import { CoachPanel } from './components/panels/CoachPanel';
 import { AnalysisPanel } from './components/panels/AnalysisPanel';
 import { SettingsPanel } from './components/panels/SettingsPanel';
+import { useGraduatedCues } from './components/panels/MatchTrainer';
+import { HouseRuleHud } from './components/shell/HouseRuleHud';
 import { SettingsDrawer } from './components/modals/SettingsDrawer';
 import { useGame } from './game/useGame';
 import { useUserSettings } from './game/useUserSettings';
@@ -44,7 +46,7 @@ function MancalaGame() {
     setLenses(prev => toggleLens(prev, id, val));
   }, []);
 
-  const activePreset = detectPreset(lenses);
+  const activePreset = detectPreset(lenses), graduated = useGraduatedCues(); // graduated = faded training wheels
 
   const isAnalysisEmpty = useMemo(() => (
     activePreset === 'justPlay' ||
@@ -54,7 +56,7 @@ function MancalaGame() {
   ), [activePreset, lenses]);
 
   const [mobileTab, setMobileTab] = useState<'board' | 'analysis' | 'settings'>('board');
-  const [evalBarCollapsed, setEvalBarCollapsed] = useState(false);
+  const [evalBarCollapsed, setEvalBarCollapsed] = useState(() => typeof window !== 'undefined' && window.innerWidth < 640); // phones: board first
   const [expandedAnalysisPit, setExpandedAnalysisPit] = useState<number | null>(null);
   const [rulesOpen, setRulesOpen] = useState(false);
   const [gameReviewOpen, setGameReviewOpen] = useState(false);
@@ -93,8 +95,8 @@ function MancalaGame() {
   const handleSelectProfile = (profile: AudienceProfile) => {
     try { localStorage.setItem(ONBOARDING_STORAGE_KEY, profile); } catch {}
     setAudienceOpen(false);
-    const presets: Record<AudienceProfile, any> = { kid: 'justPlay', casual: 'hints', learner: 'coach', analyst: 'full' };
-    if (presets[profile]) setLenses(applyPreset(presets[profile]));
+    const presets: Record<AudienceProfile, any> = { kid: 'coach', casual: 'justPlay', learner: 'coach', analyst: 'full' }; // kid: coach + big targets + tap-twice, as its card promises
+    if (presets[profile]) setLenses(applyPreset(presets[profile])); if (profile === 'kid') { settings.setBigMode(true); settings.setTapTwice(true); }
   };
 
   const game = useGame({
@@ -141,7 +143,7 @@ function MancalaGame() {
         onSelectSkin={setCurrentSkin}
         onReset={game.handleResetGame}
         onOpenSettings={() => setSettingsDrawerOpen(true)}
-        theme={theme}
+        theme={theme} isJustPlay={activePreset === 'justPlay'} onSetJustPlay={(jp) => setLenses(applyPreset(jp ? 'justPlay' : 'coach'))}
       />
 
       <main className="max-w-7xl mx-auto w-full p-2.5 sm:p-5 pb-24 lg:pb-8 flex-1 flex flex-col gap-3 sm:gap-4 overflow-x-hidden">
@@ -165,7 +167,7 @@ function MancalaGame() {
               showHints={lenses.bestMoveMarks} showErrorRate={lenses.errorRate}
               matchStats={game.state.matchStats} currentPlayer={game.state.currentPlayer}
               isGameOver={game.state.isGameOver} gameMode={game.state.gameMode}
-              humanPlayer={game.state.humanPlayer} searchDepth={game.state.searchDepth}
+              humanPlayer={game.state.humanPlayer} searchDepth={game.analysisDepth || game.state.searchDepth}
               colorblindSafe={colorblindSafe} theme={theme} currentSkin={currentSkin}
               isExact={game.isExactAnalysis}
             />
@@ -198,24 +200,14 @@ function MancalaGame() {
                 displayBoard={game.displayBoard} currentPlayer={game.state.currentPlayer}
                 isGameOver={game.state.isGameOver} animatingState={game.animatingState}
                 isMoveLocked={game.isMoveLocked} analysisResults={game.analysisResults}
-                showHints={lenses.bestMoveMarks} showThreats={lenses.threatPits}
+                showHints={lenses.bestMoveMarks} showThreats={lenses.threatPits && !graduated.has('trapCues')}
                 hoverPreview={game.hoverPreview} hoveredPit={game.hoveredPit}
                 setHoveredPit={game.setHoveredPit} tutorWarning={game.tutorWarning}
                 lastMovedPit={game.state.lastMovedPit} gameMode={game.state.gameMode}
                 onPitClick={game.handlePitClick} onSandboxAdjust={game.handleSandboxPitAdjust}
-                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice}
+                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview && !graduated.has('freeTurnChips')} cueSide={game.state.gameMode === 'pve' ? game.state.humanPlayer : undefined}
               />
             </div>
-
-            <ActionBar
-              canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
-              onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
-              onToggleHints={() => setLens('bestMoveMarks', !lenses.bestMoveMarks)}
-              onResetGame={game.handleResetGame} gameMode={game.state.gameMode}
-              botName={activeBot.name} isAiThinking={game.isAiThinking}
-              theme={theme} currentSkin={currentSkin}
-              onOpenBotModal={() => setBotSelectOpen(true)}
-            />
 
             {game.tutorWarning && (
               <CoachPanel
@@ -226,13 +218,23 @@ function MancalaGame() {
                 currentSkin={currentSkin}
               />
             )}
+            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.state.board} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
+            <ActionBar
+              canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
+              onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
+              onToggleHints={() => setLens('bestMoveMarks', !lenses.bestMoveMarks)}
+              onResetGame={game.handleResetGame} gameMode={game.state.gameMode}
+              botName={activeBot.name} isAiThinking={game.isAiThinking}
+              theme={theme} currentSkin={currentSkin}
+              onOpenBotModal={() => setBotSelectOpen(true)}
+            />
           </div>
 
           {/* Right Column (Cols 8-12 on Desktop): Analysis & History */}
           <div className={`lg:col-span-5 xl:col-span-5 flex flex-col gap-4 ${mobileTab === 'board' ? 'hidden lg:flex' : 'flex'}`}>
             <AnalysisPanel
               analysisResults={game.analysisResults} isAnalyzing={game.isAnalyzing}
-              searchDepth={game.state.searchDepth} matchStats={game.state.matchStats}
+              searchDepth={game.analysisDepth || game.state.searchDepth} matchStats={game.state.matchStats}
               showErrorRate={lenses.errorRate} showWinPercent={lenses.winPercent}
               showMainLine={lenses.mainLine} canReview={game.state.isGameOver || game.state.gameMovesHistory.length >= 2}
               onOpenReview={() => setGameReviewOpen(true)} expandedPit={expandedAnalysisPit}
@@ -242,7 +244,7 @@ function MancalaGame() {
               colorblindSafe={colorblindSafe} currentSkin={currentSkin} theme={theme}
               mobileHidden={mobileTab === 'settings'} layout={kalahRuleSet.layout}
               isAnalysisEmpty={isAnalysisEmpty} onApplyPreset={(p) => setLenses(applyPreset(p))}
-              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis}
+              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis} onChallengeBot={(id) => { game.handleSetBot(id); game.handleResetGame(); setMobileTab('board'); }}
             />
 
             {/* Settings View: strictly in slide-over drawer on desktop; mobile tab only on small screens */}
@@ -266,7 +268,7 @@ function MancalaGame() {
       <BottomTray
         mobileTab={mobileTab} onSelectTab={(tab) => { haptics.tap(); setMobileTab(tab); }}
         tutorMode={lenses.coach} onToggleTutor={() => { haptics.tap(); setLens('coach', !lenses.coach); }}
-        onOpenRules={() => { haptics.tap(); setRulesOpen(true); }} theme={theme}
+        onOpenRules={() => { haptics.tap(); setRulesOpen(true); }} theme={theme} showDue={Boolean(game.state.rules.matchFreeTurn) && activePreset !== 'justPlay'}
       />
 
       <AppModals
@@ -275,9 +277,9 @@ function MancalaGame() {
         audienceOpen={audienceOpen} setAudienceOpen={setAudienceOpen} legendOpen={legendOpen} setLegendOpen={setLegendOpen}
         botSelectOpen={botSelectOpen} setBotSelectOpen={setBotSelectOpen} selectedBotId={game.state.selectedBotId} onSelectBot={game.handleSetBot}
         currentSkin={currentSkin} gameReviewData={gameReviewData} colorblindSafe={colorblindSafe}
-        onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => setMobileTab('analysis')}
+        onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => { setMobileTab('analysis'); window.dispatchEvent(new Event('mancala-open-drills')); }}
         diagResults={diagResults} isDiagRunning={isDiagRunning} handleRunDiagnostics={handleRunDiagnostics}
-        handleSelectProfile={handleSelectProfile} theme={theme}
+        handleSelectProfile={handleSelectProfile} theme={theme} houseRule={Boolean(game.state.rules.matchFreeTurn)}
       />
 
       <footer className={`hidden sm:block border-t ${theme.headerBorder} py-3 px-4 text-center text-xs ${theme.cardTextMuted} transition-colors`}>

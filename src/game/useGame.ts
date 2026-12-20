@@ -13,6 +13,9 @@ const COACH_TIME_MS = 400;
 const BOT_TIME_MS = 2500;
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
+import { explainHouseRuleMove } from '../match/explain';
+import { leakTags } from '../match/tags';
+import { appendEvent } from '../stats/events';
 import { sounds } from '../sound';
 import { haptics } from '../haptics';
 import { BOT_PERSONAS, DEFAULT_BOT_ID, getBotReaction, BotReactionEvent } from '../bots';
@@ -201,7 +204,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   // B1: every result is bound to the exact position it was computed for; results for any other position are
   // treated as missing (never read stale moves after a free turn or a turn change).
   const [analysisKey, setAnalysisKey] = useState<string | null>(null);
-  const positionKey = `${state.board.join(',')}|${state.currentPlayer}`;
+  /** Depth the last analysis actually reached (shown in the estimate label, not the bot's nominal depth). */
+  const [analysisDepth, setAnalysisDepth] = useState(0);
+  const positionKey = `${kalahVariantId(state.rules)}|${state.board.join(',')}|${state.currentPlayer}`;
   const analysisReady = analysisKey === positionKey;
   const analysisResults = analysisReady ? rawAnalysisResults : NO_RESULTS;
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -247,7 +252,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
     let isSubscribed = true;
     setIsAnalyzing(true);
-    const requestKey = `${state.board.join(',')}|${state.currentPlayer}`;
+    const requestKey = `${kalahVariantId(state.rules)}|${state.board.join(',')}|${state.currentPlayer}`;
 
     // The bot plays at its persona's strength; the coach always analyses the human's positions at full
     // strength (deepest search that fits the time budget), so advice never weakens against easy bots.
@@ -270,6 +275,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     promise.then(res => {
       if (isSubscribed) {
         setAnalysisResults(res.evaluatedMoves);
+        setAnalysisDepth(res.depth);
         setAnalysisKey(requestKey);
         setIsAnalyzing(false);
       }
@@ -287,6 +293,32 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       searchClient.cancel(reqId);
     };
   }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules, state.gameMode, state.humanPlayer]);
+
+  // House-rule trainer: log the human's mistakes (regret >= 2 stones) to the event log, once per position.
+  const loggedMistakeKey = useRef<string | null>(null);
+  /** Regret of the move the player first chose in each position this game (board key -> stones). */
+  const firstChoiceRegret = useRef(new Map<string, number>());
+  /** Latched true if ANY coaching aid (any lens, the best-move star included) was on for any human move this game. */
+  const wasCoached = useRef(false);
+  const anyCoachingAid = Object.values(lenses).some(Boolean);
+  const logMistake = useCallback((board: number[], player: number, pit: number, moveEval: EvaluatedMove, best: EvaluatedMove | undefined) => {
+    if (!state.rules.matchFreeTurn || state.gameMode !== 'pve' || player !== state.humanPlayer) return;
+    if (!best || moveEval.scoreDiff < 2) return;
+    // One drill per turn: the first bad choice is the gap in instinct; take-backs on the same turn don't add more.
+    const key = `${board.join(',')}|${player}|${state.moveHistory.length}`;
+    if (loggedMistakeKey.current === key) return;
+    loggedMistakeKey.current = key;
+    appendEvent({
+      type: 'mistake_logged',
+      position: [...board],
+      turn: player as 0 | 1,
+      played: pit,
+      best: best.pit,
+      regret: moveEval.scoreDiff,
+      exact: Boolean(moveEval.exact),
+      tags: leakTags({ board, player: player as 0 | 1, played: pit, best: best.pit, regret: moveEval.scoreDiff, exact: Boolean(moveEval.exact) }),
+    });
+  }, [state.rules.matchFreeTurn, state.gameMode, state.humanPlayer, state.moveHistory.length]);
 
   // Move execution pipeline
   const executeMove = useCallback(async (pitIndex: number, force = false) => {
@@ -310,13 +342,15 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
           : (moveEval?.classification === 'Mistake' || moveEval?.classification === 'Blunder');
 
         if (moveEval && shouldWarn && analysisResults[0]) {
-          const explanation = generateTacticalExplanation(
-            state.board,
-            state.currentPlayer,
-            moveEval,
-            analysisResults[0],
-            state.rules
-          );
+          // The coach caught it before it was played; it's still a gap in the player's instincts, so it counts.
+          logMistake(state.board, state.currentPlayer, pitIndex, moveEval, analysisResults[0]);
+          // Progress is judged on the player's FIRST choice: a blunder the coach caught still counts.
+          if (!firstChoiceRegret.current.has(state.board.join(','))) {
+            firstChoiceRegret.current.set(state.board.join(','), moveEval.scoreDiff);
+          }
+          const explanation = state.rules.matchFreeTurn
+            ? explainHouseRuleMove(state.board, state.currentPlayer, moveEval, analysisResults[0])
+            : generateTacticalExplanation(state.board, state.currentPlayer, moveEval, analysisResults[0], state.rules);
           setTutorWarning({
             pit: pitIndex,
             eval: moveEval,
@@ -325,7 +359,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
           });
           setShowCoachDetails(false);
           haptics.blunder();
-          triggerBotDialogue('player_blunder');
+          // No bot taunt here: the coach is teaching this moment, and a roast over it undercuts the lesson.
           isMoveLocked.current = false;
           return;
         }
@@ -355,6 +389,8 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       }
 
       if (chosenEval) {
+        if (state.gameMode === 'pve' && player === state.humanPlayer && anyCoachingAid) wasCoached.current = true;
+        logMistake(currentBoard, player, pitIndex, chosenEval, analysisResults[0]);
         const activeBot = BOT_PERSONAS[state.selectedBotId];
         dispatch({
           type: 'RECORD_MOVE_EVALUATION',
@@ -561,8 +597,49 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     analysisResults,
     triggerBotDialogue,
     onGameOver,
-    isReducedMotion
+    isReducedMotion,
+    logMistake,
+    anyCoachingAid
   ]);
+
+  /** Per-game trainer memory: cleared on reset even at move 0 (Gemini C5). */
+  function resetGameMemory() {
+    firstChoiceRegret.current.clear();
+    loggedMistakeKey.current = null;
+    wasCoached.current = false;
+  }
+
+  // House-rule trainer: record each finished game against a bot once (feeds rating, history, progress).
+  const loggedGameKey = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.moveHistory.length === 0) resetGameMemory(); // new game
+  }, [state.moveHistory.length]);
+  useEffect(() => {
+    if (!state.isGameOver || !state.rules.matchFreeTurn || state.gameMode !== 'pve') return;
+    const moves = state.moveHistory.map((m) => m.pit);
+    const key = `${moves.join(',')}|${state.board.join(',')}`;
+    if (loggedGameKey.current === key) return;
+    loggedGameKey.current = key;
+    const me = state.humanPlayer as 0 | 1;
+    const mine = state.gameMovesHistory.filter((m) => m.player === me);
+    const firstChoice = (m: (typeof mine)[number]) =>
+      (m.boardBeforeMove && firstChoiceRegret.current.get(m.boardBeforeMove.join(','))) ?? m.lossStones ?? 0;
+    const avgRegret = mine.length ? mine.reduce((a, m) => a + firstChoice(m), 0) / mine.length : 0;
+    const coached = wasCoached.current; // latched per move (Gemini C5): a last-move Just Play toggle can't fake it
+    const myScore = state.board[me === 0 ? P1_STORE : P2_STORE];
+    const oppScore = state.board[me === 0 ? P2_STORE : P1_STORE];
+    appendEvent({
+      type: 'game_finished',
+      bot: state.selectedBotId,
+      side: me,
+      result: myScore > oppScore ? 'win' : myScore < oppScore ? 'loss' : 'draw',
+      myScore,
+      oppScore,
+      avgRegret: Math.round(avgRegret * 100) / 100,
+      coached,
+      moves,
+    });
+  }, [state.isGameOver, state.rules.matchFreeTurn, state.gameMode, state.moveHistory, state.board, state.humanPlayer, state.gameMovesHistory, state.selectedBotId]);
 
   // AI bot turn automation with deliberate thinking pause
   useEffect(() => {
@@ -640,6 +717,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   };
 
   const handleResetGame = () => {
+    resetGameMemory();
     activeAnimationId.current++;
     setAnimatingState(null);
     setVisualBoard(null);
@@ -762,6 +840,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     setHoveredPit,
     currentStoneAdvantage,
     isExactAnalysis,
+    analysisDepth,
     p1BarRatio,
     totalBoardStones,
     hasEarnedFreeTurn,

@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BarChart3, Award, Trophy, ChevronDown, ChevronUp, CheckCircle2, AlertTriangle, ShieldAlert, HelpCircle, Bot, Sparkles, Brain, Calendar } from 'lucide-react';
 import { EvaluatedMove, RulesConfig } from '../../engine';
 import { MatchStats } from '../../game/gameTypes';
 import { BoardLayout } from '../../rules/types';
 import { generateTacticalExplanation } from '../../tactics';
+import { explainHouseRuleMove } from '../../match/explain';
 import { SkinTheme } from '../../theme';
 import { PVDisplay } from './PVDisplay';
 import { DrillView } from './DrillView';
+import { MatchTrainer, useDueDrillCount } from './MatchTrainer';
 import { DailyPuzzleCard } from './DailyPuzzleCard';
 
 interface AnalysisPanelProps {
@@ -35,7 +37,11 @@ interface AnalysisPanelProps {
   onApplyPreset?: (preset: 'coach') => void;
   onNavigateTab?: (tab: 'settings') => void;
   isExact?: boolean;
+  /** House-rule trainer: start a game against this bot. */
+  onChallengeBot?: (botId: string) => void;
 }
+
+export const OPEN_DRILLS_EVENT = 'mancala-open-drills';
 
 export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   analysisResults,
@@ -62,9 +68,17 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   isAnalysisEmpty = false,
   onApplyPreset,
   onNavigateTab,
-  isExact = false
+  isExact = false,
+  onChallengeBot
 }) => {
+  const dueDrills = useDueDrillCount();
   const [panelMode, setPanelMode] = useState<'moves' | 'drills' | 'puzzle'>('moves');
+  // "Practice Mistakes" (game review) asks for the Drills tab directly (Gemini N4).
+  useEffect(() => {
+    const open = () => setPanelMode('drills');
+    window.addEventListener(OPEN_DRILLS_EVENT, open);
+    return () => window.removeEventListener(OPEN_DRILLS_EVENT, open);
+  }, []);
 
   const calcPR = (loss: number, moves: number) => {
     if (moves === 0) return '0.00';
@@ -186,7 +200,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               }`}
             >
               <Brain className="w-3 h-3" />
-              <span>Drills</span>
+              <span>Drills{rules.matchFreeTurn && !isAnalysisEmpty && dueDrills > 0 ? ` (${dueDrills} due)` : ''}</span>
             </button>
             <button
               data-testid="tab-puzzle"
@@ -202,7 +216,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
             </button>
           </div>
         </div>
-        <span className={`text-xs font-mono ${theme.cardTextMuted}`}>
+        <span className={`hidden sm:inline text-xs font-mono ${theme.cardTextMuted}`}>
           {panelMode === 'drills'
             ? 'Spaced Repetition'
             : panelMode === 'puzzle'
@@ -215,7 +229,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 
       {panelMode === 'drills' ? (
         <div className="mt-3">
-          <DrillView theme={theme} currentSkin={currentSkin} colorblindSafe={colorblindSafe} />
+          {rules.matchFreeTurn
+            ? <MatchTrainer theme={theme} currentSkin={currentSkin} onChallengeBot={onChallengeBot} />
+            : <DrillView theme={theme} currentSkin={currentSkin} colorblindSafe={colorblindSafe} />}
         </div>
       ) : panelMode === 'puzzle' ? (
         <div className="mt-3">
@@ -266,7 +282,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
           analysisResults.map((move, idx) => {
             const isExpanded = expandedPit === move.pit;
             const explanation = isExpanded && analysisResults[0]
-              ? generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules)
+              ? (rules.matchFreeTurn
+                  ? explainHouseRuleMove(board, currentPlayer, move, analysisResults[0])
+                  : generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules))
               : null;
 
             return (
@@ -300,7 +318,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                         : `${(move.winProb * 100).toFixed(1)}%`}
                     </span>
                     <span className={`${showWinPercent ? '' : 'hidden'} text-xs font-mono ${move.equityLoss === 0 ? (currentSkin === 'porcelain' ? 'text-emerald-800 font-semibold' : 'text-emerald-500 font-semibold') : (currentSkin === 'porcelain' ? 'text-rose-800' : 'text-rose-400')}`}>
-                      {move.equityLoss === 0 ? '0.0%' : `-${(move.equityLoss * 100).toFixed(1)}%`}
+                      {move.scoreDiff <= 0.05 ? '0.0' : `-${move.scoreDiff.toFixed(1)}`}
                     </span>
                     <div>
                       {renderGradeBadge(move.classification, move.badgeColor)}
@@ -328,7 +346,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                   onClick={() => onToggleExpandPit(move.pit)}
                 >
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold`}>[Free Turn]</span>}
+                    {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold`}>{move.freeTurnKind === 'match' ? '[Match turn]' : move.freeTurnKind === 'store' ? '[Store turn]' : '[Free Turn]'}</span>}
                     {move.captures > 0 && <span className="text-amber-500 font-bold">[+{move.captures} Cap]</span>}
                     {showMainLine && (
                       <PVDisplay pv={move.pv} moveLabel={move.label} themeSkin={currentSkin} layout={layout} />
@@ -398,7 +416,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               <th className="py-2 px-1 sm:px-1.5">#</th>
               <th className="py-2 px-1.5 sm:px-2">Pit</th>
               <th className={`${showWinPercent ? '' : 'hidden'} py-2 px-1 sm:px-1.5`}>Win %</th>
-              <th className={`${showWinPercent ? '' : 'hidden'} py-2 px-1 sm:px-1.5`}>Diff</th>
+              <th className={`${showWinPercent ? '' : 'hidden'} py-2 px-1 sm:px-1.5`} title="Stones lost versus the best move">Stones</th>
               <th className="py-2 px-1 sm:px-1.5">Grade</th>
               <th className="py-2 px-1 sm:px-1.5 hidden xl:table-cell">{showMainLine ? 'Line / Bonus' : 'Bonus'}</th>
               <th className="py-2 px-1 sm:px-1.5 text-right">Action</th>
@@ -415,7 +433,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
               analysisResults.map((move, idx) => {
                 const isExpanded = expandedPit === move.pit;
                 const explanation = isExpanded && analysisResults[0]
-                  ? generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules)
+                  ? (rules.matchFreeTurn
+                  ? explainHouseRuleMove(board, currentPlayer, move, analysisResults[0])
+                  : generateTacticalExplanation(board, currentPlayer, move, analysisResults[0], rules))
                   : null;
 
                 return (
@@ -439,7 +459,7 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                           </span>
                         </div>
                         <div className={`xl:hidden text-xs font-normal ${theme.cardTextMuted} mt-0.5 flex flex-wrap gap-1 items-center`}>
-                          {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold`}>[Free Turn]</span>}
+                          {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold`}>{move.freeTurnKind === 'match' ? '[Match turn]' : move.freeTurnKind === 'store' ? '[Store turn]' : '[Free Turn]'}</span>}
                           {move.captures > 0 && <span className="text-amber-500 font-bold">[+{move.captures} Cap]</span>}
                           {showMainLine && <PVDisplay pv={move.pv} moveLabel={move.label} themeSkin={currentSkin} layout={layout} />}
                         </div>
@@ -451,14 +471,14 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
                       </td>
                       <td className={`${showWinPercent ? '' : 'hidden'} py-2 px-1 sm:px-1.5`}>
                         <span className={move.equityLoss === 0 ? (currentSkin === 'porcelain' ? 'text-emerald-800 font-semibold' : 'text-emerald-500 font-semibold') : (currentSkin === 'porcelain' ? 'text-rose-800' : 'text-rose-400')}>
-                          {move.equityLoss === 0 ? '0.0%' : `-${(move.equityLoss * 100).toFixed(1)}%`}
+                          {move.scoreDiff <= 0.05 ? '0.0' : `-${move.scoreDiff.toFixed(1)}`}
                         </span>
                       </td>
                       <td className="py-2 px-1 sm:px-1.5">
                         {renderGradeBadge(move.classification, move.badgeColor)}
                       </td>
                       <td className={`py-2 px-1 sm:px-1.5 hidden xl:table-cell text-xs ${theme.cardTextMuted}`}>
-                        {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold mr-1.5`}>[Free Turn]</span>}
+                        {move.freeTurn && <span className={`${currentSkin === 'porcelain' ? 'text-emerald-800' : 'text-emerald-500'} font-bold mr-1.5`}>{move.freeTurnKind === 'match' ? '[Match turn]' : move.freeTurnKind === 'store' ? '[Store turn]' : '[Free Turn]'}</span>}
                         {move.captures > 0 && <span className="text-amber-500 font-bold mr-1.5">[+{move.captures} Cap]</span>}
                         {showMainLine && <PVDisplay pv={move.pv} moveLabel={move.label} themeSkin={currentSkin} layout={layout} />}
                       </td>

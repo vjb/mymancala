@@ -31,9 +31,21 @@ interface PitButtonProps {
   tapTwice?: boolean;
   isCurrentTurn?: boolean;
   onKeyDown?: (e: React.KeyboardEvent) => void;
+  /** Fixed phone-size geometry regardless of screen width. */
+  compact?: boolean;
+  /** Matching House Rule cues (see highlights.ts). */
+  cues?: {
+    previewPathPits?: readonly number[];
+    previewIsMatch?: boolean;
+    previewMatchPartner?: number | null;
+    isTrap?: boolean;
+    freeTurnKind?: 'store' | 'match' | null;
+    showFreeTurns?: boolean;
+  };
 }
 
 export const PitButton: React.FC<PitButtonProps> = ({
+  compact = false,
   pitIndex,
   label,
   stones,
@@ -56,7 +68,8 @@ export const PitButton: React.FC<PitButtonProps> = ({
   bigMode = false,
   tapTwice = false,
   isCurrentTurn = true,
-  onKeyDown
+  onKeyDown,
+  cues
 }) => {
   const { t } = useTranslation();
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -151,11 +164,18 @@ export const PitButton: React.FC<PitButtonProps> = ({
     isBestMove,
     isOpponentThreat,
     lastMovedPit,
-    isLastMoveActive: Boolean(lastMovedPit === pitIndex && !animatingState)
+    isLastMoveActive: Boolean(lastMovedPit === pitIndex && !animatingState),
+    ...cues
   });
 
   const highlightStyle = getHighlightStyle(highlightKind, currentSkin);
 
+  // Screen readers hear the same house-rule cue that sighted players see on the badge.
+  const cueKey =
+    highlightKind === 'freeStore' ? 'cue.freeStore'
+    : highlightKind === 'freeMatch' ? 'cue.freeMatch'
+    : highlightKind === 'trap' ? 'cue.trap'
+    : null;
   const ariaLabel = getPitAriaLabel(
     pitIndex,
     stones,
@@ -165,7 +185,7 @@ export const PitButton: React.FC<PitButtonProps> = ({
     isCurrentTurn,
     tapTwice,
     t
-  );
+  ) + (cueKey ? `, ${t(cueKey)}` : '');
 
   const isSown = animatingState?.currentPit === pitIndex && animatingState.phase === 'sow';
   const isCaptured = animatingState?.phase === 'capture' && animatingState.capturedPit === pitIndex;
@@ -183,8 +203,8 @@ export const PitButton: React.FC<PitButtonProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
-      className={`relative flex flex-col items-center justify-between p-1 sm:p-2 rounded-xl sm:rounded-2xl transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
-        bigMode ? 'min-h-[56px] min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-[44px] h-24 sm:h-36'
+      className={`relative flex flex-col items-center justify-between ${compact ? 'px-0.5 py-1 rounded-xl' : 'px-0.5 py-1 sm:p-2 rounded-xl sm:rounded-2xl'} transition-all duration-150 select-none touch-manipulation border ${theme.pitBg} ${theme.pitBorder} ${theme.pitShadowClass} ${
+        compact ? 'min-h-[50px] min-w-0 h-24' : bigMode ? 'min-h-[56px] min-w-0 sm:min-w-[56px] h-28 sm:h-40' : 'min-h-[50px] min-w-0 sm:min-w-[44px] h-24 sm:h-36'
       } ${
         isSown
           ? 'ring-2 ring-amber-400 bg-amber-400/25 scale-[1.04] shadow-[0_0_18px_rgba(251,191,36,0.6)] animate-drop-ripple'
@@ -196,14 +216,18 @@ export const PitButton: React.FC<PitButtonProps> = ({
       } ${highlightStyle.ringClass}`}
     >
       {/* Pit Header & Single Highlight Badge */}
-      <div className={`flex items-center justify-between w-full text-xs font-mono ${theme.cardTextMuted}`}>
-        <span className={`font-bold ${highlightStyle.badge ? 'hidden xs:inline sm:inline' : ''}`}>{label}</span>
+      <div className={`flex items-center justify-between gap-0.5 w-full text-xs font-mono ${theme.cardTextMuted}`}>
+        {/* The pit number always stays visible: the coach, HUD and drills all refer to pits by number. */}
+        <span className="font-bold">{label}</span>
 
         {highlightStyle.badge && (
           <span
-            className={`px-1 sm:px-1.5 py-0.5 rounded text-xs font-extrabold border ${highlightStyle.badge.color} ${highlightStyle.badge ? 'mx-auto xs:mx-0' : ''}`}
+            className={`px-0.5 xl:px-1.5 py-0.5 rounded text-xs font-extrabold border leading-none ${highlightStyle.badge.color}`}
+            aria-hidden="true"
           >
-            {highlightStyle.badge.text}
+            {/* Words only where pits are wide enough to hold the pit number AND the word (xl); glyphs elsewhere. */}
+            <span className={compact ? '' : 'xl:hidden'}>{highlightStyle.badge.short ?? highlightStyle.badge.text}</span>
+            {!compact && <span className="hidden xl:inline">{highlightStyle.badge.text}</span>}
           </span>
         )}
       </div>

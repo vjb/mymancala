@@ -157,7 +157,7 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
                 }`}
                 style={{ width: `${barRatio * 100}%` }}
               >
-                {barRatio >= 0.18 && `${(barRatio * 100).toFixed(0)}%`}
+                {barRatio >= 0.18 && `${Math.round(barRatio * 100)}%`}
               </div>
               <div 
                 className={`h-full transition-all duration-500 ease-out flex items-center justify-end pr-2 text-xs select-none overflow-hidden ${
@@ -171,7 +171,7 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
                 }`}
                 style={{ width: `${(1 - barRatio) * 100}%` }}
               >
-                {(1 - barRatio) >= 0.18 && `${((1 - barRatio) * 100).toFixed(0)}%`}
+                {(1 - barRatio) >= 0.18 && `${100 - Math.round(barRatio * 100)}%`}
               </div>
               <div className={`absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-0.5 ${theme.barDivider}`} />
             </div>
@@ -189,7 +189,7 @@ export const EvalGauge: React.FC<EvalGaugeProps> = ({
                 <span>{gameMode === 'pve' ? 'Computer' : 'Player 2'}</span>
                 {gameMode === 'pve' && (
                   <span className="text-xs px-1.5 py-0.5 rounded-full bg-black/10 font-bold">
-                    {isExact ? 'Solved' : `Depth ${searchDepth}`}
+                    {isExact ? 'Solved' : `Estimate d=${searchDepth}`}
                   </span>
                 )}
               </div>

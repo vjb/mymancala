@@ -34,7 +34,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
 
   return (
-    <div className={`w-full flex items-center justify-between gap-2 p-2 sm:p-3 rounded-2xl border shadow-md ${
+    <div className={`w-full flex items-center justify-between gap-1 sm:gap-2 p-1.5 sm:p-3 rounded-2xl border shadow-md ${
       currentSkin === 'porcelain'
         ? 'bg-[#ffffff]/90 border-[#e5ded4]'
         : currentSkin === 'high-contrast'
@@ -47,7 +47,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={onUndo}
           disabled={!canUndo || isAiThinking}
           title={canUndo ? "Take back last move" : "No moves to undo"}
-          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             canUndo && !isAiThinking
               ? currentSkin === 'porcelain'
                 ? 'bg-stone-100 hover:bg-stone-200 text-[#2c2723] border-[#d8cfbe] active:scale-95'
@@ -63,7 +63,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={onToggleHints}
           data-testid="action-hint-toggle"
           title={showHints ? "Hide move hints" : "Show move hints"}
-          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             showHints
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-[0_0_12px_rgba(245,158,11,0.25)]'
               : currentSkin === 'porcelain'
@@ -91,7 +91,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           }`}
         >
           <Bot className="w-3.5 h-3.5 text-amber-400" />
-          <span className="font-bold">Opponent: {botName}</span>
+          <span className="font-bold"><span className="hidden sm:inline">Opponent: </span>{botName}</span>
           <span className="text-xs opacity-60 underline ml-0.5 hidden xs:inline">Change</span>
         </button>
       ) : (
@@ -115,14 +115,14 @@ export const ActionBar: React.FC<ActionBarProps> = ({
           onClick={() => setConfirmResetOpen(true)}
           data-testid="action-new-game-btn"
           title="Start a new game"
-          className={`flex items-center gap-1.5 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
+          className={`flex items-center gap-1.5 px-2 py-1.5 sm:px-4 sm:py-2 rounded-xl border text-xs sm:text-sm font-bold transition shadow-xs ${
             currentSkin === 'porcelain'
               ? 'bg-stone-200 hover:bg-stone-300 text-stone-800 border-stone-300'
               : 'bg-white/10 hover:bg-rose-500/20 hover:border-rose-500/40 text-stone-300 hover:text-rose-200 border-white/15'
           }`}
         >
           <RotateCcw className="w-3.5 h-3.5" />
-          <span>New Game</span>
+          <span>New<span className="hidden sm:inline"> Game</span></span>
         </button>
 
         {/* Confirmation Popover */}

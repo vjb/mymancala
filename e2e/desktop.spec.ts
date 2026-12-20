@@ -49,4 +49,23 @@ test.describe('Desktop settings drawer', () => {
     await expect(page.getByRole('dialog', { name: /Game Settings/i })).toBeVisible();
     expect(await smallText(), 'settings drawer').toEqual([]);
   });
+
+  test('the drill board fits its panel: no overlapping pits at 1280px (Gemini B1)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const t = Date.now() - 20 * 60_000;
+      localStorage.setItem('mancala_events_v1', JSON.stringify([
+        { id: 'm1', t, device: 'e2e', v: 1, type: 'mistake_logged', position: [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0],
+          turn: 0, played: 5, best: 2, regret: 5, exact: false, tags: ['missed_chain'] },
+      ]));
+    });
+    await page.reload();
+    await page.locator('[data-testid="tab-drills"]').first().click();
+    const session = page.locator('[data-testid="drill-session"]');
+    await expect(session).toBeVisible();
+    const rect = (sel: string) => session.locator(sel).boundingBox();
+    const pits = await Promise.all([0, 1, 2, 3, 4, 5].map((i) => rect(`[data-testid="pit-${i}"]`)));
+    for (let i = 0; i < 5; i++) expect(pits[i]!.x + pits[i]!.width).toBeLessThanOrEqual(pits[i + 1]!.x + 0.5);
+    const store = await rect('[data-testid="store-6"]');
+    expect(pits[5]!.x + pits[5]!.width).toBeLessThanOrEqual(store!.x + 0.5);
+  });
 });

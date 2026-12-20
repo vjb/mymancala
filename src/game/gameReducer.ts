@@ -9,7 +9,7 @@ export function createInitialGameState(stonesConfig = 4): GameStateRecord {
     ...initialEngine,
     stonesConfig,
     rules: { ...KALAH_MATCH_OPTIONS }, // the Matching House Rule is the default variant
-    searchDepth: 5,
+    searchDepth: BOT_PERSONAS[DEFAULT_BOT_ID]?.depth ?? 2, // the default bot plays at ITS depth (Gemini B2)
     gameMode: 'pve',
     humanPlayer: 0,
     selectedBotId: DEFAULT_BOT_ID,
@@ -97,6 +97,7 @@ export function gameReducer(state: GameStateRecord, action: GameAction): GameSta
           captures: capturedStones,
           classification,
           equityLoss: chosenEval.equityLoss,
+          lossStones: chosenEval.scoreDiff,
           boardBeforeMove: action.payload.boardBeforeMove,
           bestPit: action.payload.bestPit
         }

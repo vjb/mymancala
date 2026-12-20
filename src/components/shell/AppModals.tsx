@@ -12,6 +12,8 @@ import { SkinTheme } from '../../theme';
 import { DiagnosticResult } from '../../preflight-diagnostics';
 
 export interface AppModalsProps {
+  /** The Matching House Rule is in play: rules, legend and tutorial teach it instead of captures. */
+  houseRule?: boolean;
   rulesOpen: boolean;
   setRulesOpen: (open: boolean) => void;
   gameReviewOpen: boolean;
@@ -41,6 +43,7 @@ export interface AppModalsProps {
 }
 
 export const AppModals: React.FC<AppModalsProps> = ({
+  houseRule = false,
   rulesOpen,
   setRulesOpen,
   gameReviewOpen,
@@ -94,6 +97,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         currentSkin={currentSkin}
         onOpenTutorial={() => { setRulesOpen(false); setTutorialOpen(true); }}
         onOpenLegend={() => { setRulesOpen(false); setLegendOpen(true); }}
+        houseRule={houseRule}
       />
       <GameReviewModal
         isOpen={gameReviewOpen}
@@ -115,6 +119,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         isOpen={tutorialOpen}
         onClose={() => setTutorialOpen(false)}
         currentSkin={currentSkin}
+        houseRule={houseRule}
       />
       <AudiencePickerModal
         isOpen={audienceOpen}
@@ -126,6 +131,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
         isOpen={legendOpen}
         onClose={() => setLegendOpen(false)}
         currentSkin={currentSkin}
+        houseRule={houseRule}
       />
       <ReplayModal
         isOpen={replayOpen}

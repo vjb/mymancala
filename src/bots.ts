@@ -260,7 +260,8 @@ export const BOT_PERSONAS: Record<string, BotPersona> = {
   }
 };
 
-export const DEFAULT_BOT_ID = 'gary';
+/** New players start against the gentlest bot (L3 review: Gary gives a beginner about a 19% expected score). */
+export const DEFAULT_BOT_ID = 'pip';
 
 export function getBotReaction(
   botId: string, 

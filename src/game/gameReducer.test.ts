@@ -1,3 +1,4 @@
+import { BOT_PERSONAS, DEFAULT_BOT_ID } from '../bots';
 import { describe, it, expect } from 'vitest';
 import { createInitialGameState, gameReducer } from './gameReducer';
 import { P1_STORE, P2_STORE } from '../engine';
@@ -144,5 +145,10 @@ describe('gameReducer Unit Test Suite', () => {
     });
     expect(restored.gameMode).toBe('pvp');
     expect(restored.board[6]).toBe(24);
+  });
+
+  it("a fresh game's search depth is the default bot's own depth (Gemini B2)", () => {
+    const st = createInitialGameState(4);
+    expect(st.searchDepth).toBe(BOT_PERSONAS[DEFAULT_BOT_ID].depth);
   });
 });
