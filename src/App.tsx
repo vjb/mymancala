@@ -141,7 +141,7 @@ function MancalaGame() {
         onSelectSkin={setCurrentSkin}
         onReset={game.handleResetGame}
         onOpenSettings={() => setSettingsDrawerOpen(true)}
-        theme={theme}
+        theme={theme} isJustPlay={activePreset === 'justPlay'} onSetJustPlay={(jp) => setLenses(applyPreset(jp ? 'justPlay' : 'coach'))}
       />
 
       <main className="max-w-7xl mx-auto w-full p-2.5 sm:p-5 pb-24 lg:pb-8 flex-1 flex flex-col gap-3 sm:gap-4 overflow-x-hidden">
@@ -242,7 +242,7 @@ function MancalaGame() {
               colorblindSafe={colorblindSafe} currentSkin={currentSkin} theme={theme}
               mobileHidden={mobileTab === 'settings'} layout={kalahRuleSet.layout}
               isAnalysisEmpty={isAnalysisEmpty} onApplyPreset={(p) => setLenses(applyPreset(p))}
-              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis}
+              onNavigateTab={(tab) => setMobileTab(tab)} isExact={game.isExactAnalysis} onChallengeBot={(id) => { game.handleSetBot(id); game.handleResetGame(); setMobileTab('board'); }}
             />
 
             {/* Settings View: strictly in slide-over drawer on desktop; mobile tab only on small screens */}

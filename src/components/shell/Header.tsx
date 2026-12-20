@@ -8,6 +8,9 @@ interface HeaderProps {
   onReset: () => void;
   onOpenSettings?: () => void;
   theme: any;
+  /** Coach Mode vs Just Play (switches the lens presets). */
+  isJustPlay?: boolean;
+  onSetJustPlay?: (justPlay: boolean) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -15,7 +18,9 @@ export const Header: React.FC<HeaderProps> = ({
   onSelectSkin,
   onReset,
   onOpenSettings,
-  theme
+  theme,
+  isJustPlay = false,
+  onSetJustPlay
 }) => {
   return (
     <header className={`border-b ${theme.headerBorder} ${theme.headerBg} backdrop-blur-md sticky top-0 z-40 px-3 sm:px-6 py-2 transition-colors w-full overflow-hidden`}>
@@ -54,8 +59,35 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Theme Switcher & Fast Reset */}
         <div className="flex items-center space-x-1.5 shrink-0">
-          {/* Skin Selector Pill */}
-          <div className={`flex items-center rounded-xl p-0.5 border text-xs ${
+          {/* Coach Mode / Just Play */}
+          {onSetJustPlay && (
+            <div
+              role="group"
+              aria-label="Coaching"
+              className={`flex items-center rounded-xl p-0.5 border text-xs font-bold ${
+                currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]' : 'bg-black/30 border-white/10'
+              }`}
+            >
+              {[{ v: false, label: 'Coach' }, { v: true, label: 'Just Play' }].map(({ v, label }) => (
+                <button
+                  key={label}
+                  data-testid={v ? 'mode-just-play' : 'mode-coach'}
+                  aria-pressed={isJustPlay === v}
+                  onClick={() => onSetJustPlay(v)}
+                  className={`px-2.5 min-h-[36px] rounded-lg transition ${
+                    isJustPlay === v
+                      ? (currentSkin === 'porcelain' ? 'bg-[#2c2723] text-white' : 'bg-amber-500 text-black')
+                      : (currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'text-slate-300 hover:text-white')
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Skin Selector Pill (desktop; on phones themes live in Settings) */}
+          <div className={`hidden md:flex items-center rounded-xl p-0.5 border text-xs ${
             currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0]' : 'bg-black/30 border-white/10'
           }`}>
             {[

@@ -7,6 +7,7 @@ import { generateTacticalExplanation } from '../../tactics';
 import { SkinTheme } from '../../theme';
 import { PVDisplay } from './PVDisplay';
 import { DrillView } from './DrillView';
+import { MatchTrainer } from './MatchTrainer';
 import { DailyPuzzleCard } from './DailyPuzzleCard';
 
 interface AnalysisPanelProps {
@@ -35,6 +36,8 @@ interface AnalysisPanelProps {
   onApplyPreset?: (preset: 'coach') => void;
   onNavigateTab?: (tab: 'settings') => void;
   isExact?: boolean;
+  /** House-rule trainer: start a game against this bot. */
+  onChallengeBot?: (botId: string) => void;
 }
 
 export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
@@ -62,7 +65,8 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
   isAnalysisEmpty = false,
   onApplyPreset,
   onNavigateTab,
-  isExact = false
+  isExact = false,
+  onChallengeBot
 }) => {
   const [panelMode, setPanelMode] = useState<'moves' | 'drills' | 'puzzle'>('moves');
 
@@ -215,7 +219,9 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
 
       {panelMode === 'drills' ? (
         <div className="mt-3">
-          <DrillView theme={theme} currentSkin={currentSkin} colorblindSafe={colorblindSafe} />
+          {rules.matchFreeTurn
+            ? <MatchTrainer theme={theme} currentSkin={currentSkin} onChallengeBot={onChallengeBot} />
+            : <DrillView theme={theme} currentSkin={currentSkin} colorblindSafe={colorblindSafe} />}
         </div>
       ) : panelMode === 'puzzle' ? (
         <div className="mt-3">
