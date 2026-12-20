@@ -94,6 +94,13 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     }
   }, []);
 
+  // Auto-resume (playtest finding): a board that accepts taps under a "Continue?" banner let one careless tap start
+  // a new game and overwrite the unfinished one. Re-opening the app now simply continues; New Game stays one tap away.
+  useEffect(() => {
+    if (savedGamePrompt) handleResumeSavedGame();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedGamePrompt]);
+
   const handleResumeSavedGame = () => {
     if (!savedGamePrompt) return;
     const options = savedGamePrompt.options ?? fallbackOptions(savedGamePrompt.rulesId);

@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
           <div>
             <div className="flex items-center space-x-1.5">
-              <h1 className="font-extrabold text-sm sm:text-base tracking-tight">
+              <h1 className="sr-only sm:not-sr-only font-extrabold text-sm sm:text-base tracking-tight">
                 Mancala
               </h1>
               <span className={`hidden sm:inline-block text-floor text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full border ${

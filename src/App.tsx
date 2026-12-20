@@ -186,7 +186,7 @@ function MancalaGame() {
             />
 
             <div className="relative w-full">
-              {game.state.gameMode === 'pve' && game.botDialogue && (
+              {game.state.gameMode === 'pve' && game.botDialogue && game.state.currentPlayer !== game.state.humanPlayer && (
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 pointer-events-auto">
                   <BotDialogueBubble
                     dialogue={game.botDialogue} bot={activeBot}

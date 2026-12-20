@@ -29,6 +29,8 @@ interface TurnBannerProps {
   currentSkin: SkinTheme;
 }
 
+const isStoreLanding = (pit: number) => pit === P1_STORE || pit === P2_STORE;
+
 export const TurnBanner: React.FC<TurnBannerProps> = ({
   currentPlayer,
   totalStones,
@@ -236,7 +238,7 @@ export const TurnBanner: React.FC<TurnBannerProps> = ({
                   <span className="text-xs font-mono font-normal opacity-80">({lastMoveSummary.initialStones} stones)</span>
                   {lastMoveSummary.freeTurn && (
                     <span className="px-1.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">
-                      ⚡ Free Turn
+                      {isStoreLanding(lastMoveSummary.lastLanding) ? '⟳ Store turn' : '⇄ Match turn'}
                     </span>
                   )}
                   {lastMoveSummary.captured > 0 && (
@@ -246,7 +248,10 @@ export const TurnBanner: React.FC<TurnBannerProps> = ({
                   )}
                 </div>
                 <div className={`text-xs truncate ${currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'opacity-70'}`}>
-                  Last landed in {getPitDisplayName(lastMoveSummary.lastLanding)}
+                  {lastMoveSummary.freeTurn && !isStoreLanding(lastMoveSummary.lastLanding)
+                    // Name the match at the moment it fires: that's when the rule is learned (playtest L1).
+                    ? <>Match: {getPitDisplayName(lastMoveSummary.lastLanding)} = {getPitDisplayName(12 - lastMoveSummary.lastLanding)}</>
+                    : <>Last landed in {getPitDisplayName(lastMoveSummary.lastLanding)}</>}
                   {isGameOver ? ' • Game ended' : ` • ${currentPlayer === 0 ? (gameMode === 'pve' && humanPlayer === 0 ? 'Your' : "South's") : (gameMode === 'pve' && humanPlayer === 0 ? "Computer's" : "North's")} turn`}
                 </div>
               </div>

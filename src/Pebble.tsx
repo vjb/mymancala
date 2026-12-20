@@ -16,7 +16,7 @@ export function Pebble({ theme, player, index }: PebbleProps) {
     return (
       <div
         data-testid="pebble-high-contrast"
-        className={`relative w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border-2 border-white shrink-0 flex items-center justify-center ${
+        className={`relative w-[min(0.875rem,3.2vw)] h-[min(0.875rem,3.2vw)] sm:w-4 sm:h-4 rounded-full border-2 border-white shrink-0 flex items-center justify-center ${
           isP1 ? 'bg-yellow-400 text-black' : isP2 ? 'bg-cyan-400 text-black' : 'bg-white text-black'
         }`}
         style={{
@@ -82,7 +82,7 @@ export function Pebble({ theme, player, index }: PebbleProps) {
   return (
     <div
       style={{ transform: `rotate(${rot}deg)` }}
-      className={`relative w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border transition-all duration-150 shrink-0 ${stoneClasses}`}
+      className={`relative w-[min(0.875rem,3.2vw)] h-[min(0.875rem,3.2vw)] sm:w-4 sm:h-4 rounded-full border transition-all duration-150 shrink-0 ${stoneClasses}`}
     >
       {/* 3D Specular Highlight */}
       <span className="absolute top-[1.5px] left-[2px] w-1.5 h-0.5 rounded-full bg-white/70 blur-[0.2px] pointer-events-none" />
@@ -107,19 +107,23 @@ export function PebbleCluster({ count, theme, player, maxVisible = 10 }: PebbleC
   // 3-4 stones: 2x2 grid
   // 5-6 stones: 2x3 grid
   // 7-10 stones: 2x4 or 2x5 grid
-  const gridCols = visibleCount <= 1 
-    ? 'grid-cols-1' 
-    : visibleCount <= 4 
-    ? 'grid-cols-2' 
+  // Phones stay at 2 columns (pits are ~30px wide); wider screens spread out. The numeral is the true count.
+  const gridCols = visibleCount <= 1
+    ? 'grid-cols-1'
+    : visibleCount <= 4
+    ? 'grid-cols-2'
     : visibleCount <= 6
-    ? 'grid-cols-3'
-    : 'grid-cols-4 sm:grid-cols-5';
+    ? 'grid-cols-2 sm:grid-cols-3'
+    : 'grid-cols-2 sm:grid-cols-4 lg:grid-cols-5';
 
   return (
     <div className="flex flex-col items-center justify-center my-auto min-h-[36px] sm:min-h-[48px] py-1">
       <div className={`grid ${gridCols} gap-0.5 sm:gap-1 place-items-center`}>
         {Array.from({ length: visibleCount }).map((_, i) => (
-          <Pebble key={i} theme={theme} player={player} index={i} />
+          // On phones at most 6 pebbles are drawn (2x3); the count numeral below always shows the real number.
+          <span key={i} className={i >= 6 ? 'hidden sm:contents' : 'contents'}>
+            <Pebble theme={theme} player={player} index={i} />
+          </span>
         ))}
       </div>
     </div>
