@@ -26,4 +26,27 @@ test.describe('Desktop settings drawer', () => {
     await drawer.locator('[data-testid="settings-tutorial-btn"]').click();
     await expect(page.locator('[aria-labelledby="tutorial-step-title"]')).toBeVisible();
   });
+
+  test('text is at least 12px on desktop, on the board and inside the open drawer', async ({ page }) => {
+    const smallText = () =>
+      page.evaluate(() => {
+        const issues: { text: string; size: number }[] = [];
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          const el = node.parentElement;
+          const text = node.textContent?.trim();
+          if (!el || !text) continue;
+          const st = getComputedStyle(el);
+          if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0' || el.getClientRects().length === 0) continue;
+          const size = parseFloat(st.fontSize);
+          if (size < 11.95) issues.push({ text: text.slice(0, 30), size });
+        }
+        return issues;
+      });
+    expect(await smallText(), 'board view').toEqual([]);
+    await page.locator('[data-testid="header-settings-btn"]').click();
+    await expect(page.getByRole('dialog', { name: /Game Settings/i })).toBeVisible();
+    expect(await smallText(), 'settings drawer').toEqual([]);
+  });
 });

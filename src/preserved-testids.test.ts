@@ -48,18 +48,32 @@ describe('Preserved data-testid Invariant Verification', () => {
     'diagnostics-modal'
   ];
 
+  /**
+   * True only if THIS id is really emitted somewhere in the app source:
+   * - static:  data-testid="<id>", or the id as a string literal (e.g. inside a JSX ternary)
+   * - dynamic: data-testid={`<prefix>-${...}`} for "<prefix>-<n>" ids, or `<prefix>${...}` for "<prefix>-" ids;
+   *   mode-<x> additionally needs the literal '<x>' to exist (the mode list it is built from).
+   */
+  function hasTestId(id: string): boolean {
+    if (allSourceContent.includes(`data-testid="${id}"`)) return true;
+    if (allSourceContent.includes(`'${id}'`) || allSourceContent.includes(`"${id}"`)) return true;
+    const numbered = id.match(/^(pit-count|pit|sandbox-minus|sandbox-plus|store)-\d+$/);
+    if (numbered) return allSourceContent.includes('data-testid={`' + numbered[1] + '-${');
+    if (id.endsWith('-')) return allSourceContent.includes('data-testid={`' + id + '${');
+    const mode = id.match(/^mode-(\w+)$/);
+    if (mode) return allSourceContent.includes('data-testid={`mode-${') && allSourceContent.includes(`'${mode[1]}'`);
+    return false;
+  }
+
   for (const testId of requiredTestIds) {
     it(`preserves data-testid "${testId}" in decomposed components`, () => {
-      const found = allSourceContent.includes(`data-testid="${testId}"`) ||
-        allSourceContent.includes(`data-testid={\`pit-\${`) ||
-        allSourceContent.includes(`data-testid={\`pit-count-\${`) ||
-        allSourceContent.includes(`data-testid={\`sandbox-minus-\${`) ||
-        allSourceContent.includes(`data-testid={\`sandbox-plus-\${`) ||
-        allSourceContent.includes(`data-testid={\`preset-\${`) ||
-        allSourceContent.includes(`data-testid={\`lens-\${`) ||
-        allSourceContent.includes(`data-testid={\`mode-\${`) ||
-        allSourceContent.includes(`data-testid={\`store-\${`);
-      expect(found).toBe(true);
+      expect(hasTestId(testId)).toBe(true);
     });
   }
+
+  it('rejects an id that does not exist (the check is not vacuous)', () => {
+    expect(hasTestId('nonexistent-testid-sentinel')).toBe(false);
+    expect(hasTestId('pit-count-x')).toBe(false);
+    expect(hasTestId('mode-nonexistentmode')).toBe(false);
+  });
 });
