@@ -8,6 +8,7 @@ import { isSkinUnlocked, SKIN_UNLOCK_REGISTRY } from '../../theme/unlocks';
 import { FontScale } from '../../lib/a11y';
 import { useTranslation, Locale } from '../../i18n';
 import { VARIANT_METADATA } from '../../rules';
+import { SyncSettings } from './SyncSettings';
 
 export interface SettingsPanelProps {
   activePreset: PresetId | 'custom';
@@ -703,6 +704,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Cross-device sync (house-rule stats, drills, history) */}
+      <div className={`pt-2 border-t ${theme.cardBorder}`}>
+        <SyncSettings mutedClass={theme.cardTextMuted} />
       </div>
 
       {/* Erase My Data Button */}
