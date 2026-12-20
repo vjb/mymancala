@@ -12,7 +12,7 @@ Your two reviews were excellent. Everything in pass20-L3 and pass21 is fixed (pe
   there's no "close" band on exact positions, and there's a "Practice now" button.
 
 ## Screenshot set (please critique COLD, before reading my notes below)
-`c:\Users\vjbel\hacks\mymancala-shots\pr5\`: phone 360×740, phone 393×852 and desk 1440×900. Eight states each:
+`../mymancala-shots\pr5\`: phone 360×740, phone 393×852 and desk 1440×900. Eight states each:
 1. start
 2. a position where a match is available
 3. previewing a match move

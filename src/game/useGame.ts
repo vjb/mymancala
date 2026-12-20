@@ -246,16 +246,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     }
   };
 
-  const triggerBotDialogue = useCallback((event: BotReactionEvent, customText?: string) => {
-    if (state.gameMode !== 'pve') return;
-    const text = customText || getBotReaction(state.selectedBotId, event);
-    const id = Date.now();
-    setBotDialogue({ text, id });
-    const timer = setTimeout(() => {
-      setBotDialogue(prev => (prev?.id === id ? null : prev));
-    }, 4500);
-    return () => clearTimeout(timer);
-  }, [state.selectedBotId, state.gameMode]);
+  // Bot speech bubbles are switched off (vjb, 2026-12-20: "They cover the board and block what the player is doing.
+  // Remove them."). Kept as a no-op so callers stay simple.
+  const triggerBotDialogue = useCallback((_event: BotReactionEvent, _customText?: string) => {}, []);
 
   // Asynchronous Search via Web Worker Client
   useEffect(() => {
@@ -333,9 +326,10 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       tags: leakTags({
         board, player: player as 0 | 1, played: pit, best: best.pit, regret: moveEval.scoreDiff, exact: Boolean(moveEval.exact),
         bestPv: best.pv, playedPv: moveEval.pv, isPlausible: plausibleReply(player as 0 | 1),
+        pvs: Object.fromEntries(analysisResults.map((m) => [m.pit, m.pv])),
       }),
     });
-  }, [state.rules.matchFreeTurn, state.gameMode, state.humanPlayer, state.moveHistory.length]);
+  }, [state.rules.matchFreeTurn, state.gameMode, state.humanPlayer, state.moveHistory.length, analysisResults]);
 
   // Move execution pipeline
   const executeMove = useCallback(async (pitIndex: number, force = false) => {

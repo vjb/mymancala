@@ -16,7 +16,6 @@ import { TurnBanner } from './components/shell/TurnBanner';
 import { BottomTray } from './components/shell/BottomTray';
 import { LiveAnnouncer } from './components/shell/LiveAnnouncer';
 import { Board } from './components/board/Board';
-import { BotDialogueBubble } from './components/board/BotDialogueBubble';
 import { CoachPanel } from './components/panels/CoachPanel';
 import { AnalysisPanel } from './components/panels/AnalysisPanel';
 import { SettingsPanel } from './components/panels/SettingsPanel';
@@ -186,16 +185,6 @@ function MancalaGame() {
             />
 
             <div className="relative w-full">
-              {game.state.gameMode === 'pve' && game.botDialogue && game.state.currentPlayer !== game.state.humanPlayer && (
-                <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 pointer-events-auto">
-                  <BotDialogueBubble
-                    dialogue={game.botDialogue} bot={activeBot}
-                    currentSkin={currentSkin} theme={theme}
-                    onDismiss={() => game.setBotDialogue(null)}
-                  />
-                </div>
-              )}
-
               <Board
                 displayBoard={game.displayBoard} currentPlayer={game.state.currentPlayer}
                 isGameOver={game.state.isGameOver} animatingState={game.animatingState}

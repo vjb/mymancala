@@ -216,7 +216,7 @@ counters. They sync **append-only events**, and every number is calculated from 
 ## 6. Desktop and phone loop (every visual PR: 3, 4, 5, 6, 7)
 
 1. Claude captures a **screenshot set** of the new UI states at 360×740, 393×852 and 1440×900, plus long-press on
-   touch and hover on desktop. It's saved outside the repo in `c:\Users\vjbel\hacks\mymancala-shots\pr<N>\`, with
+   touch and hover on desktop. It's saved outside the repo in `../mymancala-shots\pr<N>\`, with
    a contact sheet.
 2. Gemini critiques the set **before merging**, with specific fixes ("the trap badge covers the count on 360 px").
    It reads the shots cold, without Claude's description of them.

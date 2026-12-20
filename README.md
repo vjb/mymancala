@@ -2,6 +2,35 @@
 
 A modern analytical Mancala game and trainer inspired by GNU Backgammon. Play casually with a pure tactile board, or turn on deep analytical overlays to elevate your tactical foresight. Runs entirely inside modern browsers with zero tracking, zero accounts, and complete offline PWA capability.
 
+**Play it:** https://vjb.github.io/mymancala/ (installable on a phone, works offline after the first visit).
+
+## Matching House Rule Trainer
+
+The default game is Kalah with a **Matching House Rule**, and the trainer is built to make you good at it fast.
+
+- **The rule.** There are no captures. When your last stone lands in any pit, on either side, look straight across.
+  If the two pits now hold the same number of stones, you take another turn. Nothing moves. A landing in your
+  store also gives another turn.
+- **On the board.** These cues show only on your turn, and fade once you stop needing them:
+  - ⟳ marks a move that lands in your store.
+  - ⇄ marks a move that makes a match.
+  - ! marks your pit when the opponent can match it and then hit their store.
+  - A long-press (or hover) previews the sowing path and the outcome.
+- **Coach.** Mistakes are explained in stones and game words, such as "Costs about 2.5 stones. South Pit 4 starts a
+  run of 4 turns in a row". "Exactly" is used only when the endgame solver has proven it.
+- **Trainer.** Your mistakes become drills with no hints: you get a second try, then the reveal. Drills come back
+  on a two-day schedule (10 min, 1 h, then the next day). The trainer shows:
+  - your biggest leak, out of six named habits
+  - your progress on your own versus with the coach
+  - a next opponent pitched at about a 45% win chance
+- **Sync.** Settings → Sync keeps stats, drills and game history the same on desk and phone through a secret
+  GitHub gist. You paste a fine-grained token with only the "Gists" permission. It stays on your device.
+
+Built by two AI agents, Claude as builder and Gemini as reviewer, working through `inbox/` under the rules in
+`AGENTS.md`. Every change was reviewed and the full test suite re-run before merging. The trainer was also checked
+with blind persona play-throughs (`docs/plan/playtest-rubric.md`) and reviewed by learning-science and game-design
+personas (`docs/plan/reviews/`).
+
 ## Visual Themes
 
 Mancala Coach features six handcrafted themes engineered for distinct sensory environments and accessibility standards.

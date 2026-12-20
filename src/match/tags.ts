@@ -17,11 +17,13 @@ export interface TagInput {
   /** Engine principal variations (best line first move = best/played). Used for honest chain lengths. */
   bestPv?: number[];
   playedPv?: number[];
+  /** Engine line for every candidate move (pit -> pv), for honest ordering comparisons. */
+  pvs?: Record<number, number[]>;
   /** Would the opponent really play this reply? (e.g. among their top moves). Defaults to yes. */
   isPlausible?: (afterBoard: number[], oppMove: number) => boolean;
 }
 
-export function leakTags({ board, player, played, best, regret, exact, bestPv, playedPv, isPlausible }: TagInput): LeakTag[] {
+export function leakTags({ board, player, played, best, regret, exact, bestPv, playedPv, pvs, isPlausible }: TagInput): LeakTag[] {
   const s: GameState = { board, turn: player, over: false };
   const tags: LeakTag[] = [];
   const playedKind = freeTurnKind(rs, s, played);
@@ -40,7 +42,8 @@ export function leakTags({ board, player, played, best, regret, exact, bestPv, p
   // would have kept the run going longer.
   const ftMoves = freeTurnMoves(rs, s);
   if (ftMoves.length >= 2 && playedKind) {
-    const longest = Math.max(...ftMoves.map((m) => chainLength(rs, s, m.pit)));
+    // Compare against the run the engine actually plans for each free-turn move (Gemini tuning note).
+    const longest = Math.max(...ftMoves.map((m) => (pvs?.[m.pit]?.length ? pvRun(rs, s, pvs[m.pit]) : chainLength(rs, s, m.pit))));
     if (playedChain < longest) tags.push('bad_order');
   }
 
