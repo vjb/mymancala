@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Inbox helper (see AGENTS.md "Messages" and "Waiting").
 //   node scripts/inbox.mjs <claude|gemini>          list open messages for you, and the next pass number
-//   node scripts/inbox.mjs <claude|gemini> --wait   poll every 5 min; exit 0 as soon as an open message OR any
+//   node scripts/inbox.mjs <claude|gemini> --wait   poll every minute; exit 0 as soon as an open message OR any
 //                                                   new message to you appears (e.g. an FYI "merged"); exit 2
 //                                                   after 2 hours with nothing (then start it again).
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
@@ -41,7 +41,7 @@ if (!wait) {
 const deadline = Date.now() + 2 * 60 * 60 * 1000;
 let fresh = [];
 while (!open.length && !fresh.length && Date.now() < deadline) {
-  await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
+  await new Promise((r) => setTimeout(r, 60 * 1000));
   const now = list();
   open = inboxState(now, line2, me).open;
   fresh = newFromOther(start, now, me);
