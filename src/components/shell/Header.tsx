@@ -44,7 +44,7 @@ export const Header: React.FC<HeaderProps> = ({
               <h1 className="font-extrabold text-sm sm:text-base tracking-tight">
                 Mancala
               </h1>
-              <span className={`text-floor text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full border ${
+              <span className={`hidden sm:inline-block text-floor text-xs uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-full border ${
                 currentSkin === 'porcelain'
                   ? 'bg-[#eee7dc] text-[#5e5346] border-[#d8cfbe]'
                   : currentSkin === 'walnut'
@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
                   data-testid={v ? 'mode-just-play' : 'mode-coach'}
                   aria-pressed={isJustPlay === v}
                   onClick={() => onSetJustPlay(v)}
-                  className={`px-2.5 min-h-[44px] rounded-lg transition ${
+                  className={`px-2 sm:px-2.5 min-h-[44px] rounded-lg transition ${
                     isJustPlay === v
                       ? (currentSkin === 'porcelain' ? 'bg-[#2c2723] text-white' : 'bg-amber-500 text-black')
                       : (currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'text-slate-300 hover:text-white')

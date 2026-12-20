@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Sparkles, ShieldAlert, AlertTriangle, Bot, ChevronUp, ChevronDown } from 'lucide-react';
 import { TutorWarning } from '../../game/gameTypes';
 import { SkinTheme } from '../../theme';
@@ -25,8 +25,15 @@ export const CoachPanel: React.FC<CoachPanelProps> = ({
   showExplanations,
   currentSkin
 }) => {
+  // On a phone the warning must be seen the moment it appears, without scrolling to find it.
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [warning.pit]);
+
   return (
-    <div 
+    <div
+      ref={ref}
       data-testid="tutor-modal"
       className={`p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border-2 flex flex-col gap-3.5 shadow-2xl backdrop-blur-md animate-in fade-in duration-200 transition-all ${
         currentSkin === 'porcelain'

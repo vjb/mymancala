@@ -67,7 +67,7 @@ export const HouseRuleHud: React.FC<HouseRuleHudProps> = ({ board, me, projected
         <span className={label}>Lead</span>
         <span className="font-mono font-bold" data-testid="hud-lead">Now {signed(data.lead)}</span>
         <span className={`font-mono ${theme.cardTextMuted}`}>
-          {projectedExact ? 'Final' : 'Likely'} {projected === null ? '…' : signed(Math.round(projected))}
+          {projectedExact ? 'Final' : 'Likely'} {projected === null ? '…' : signed(Math.round(projected * 10) / 10)}
         </span>
       </div>
       <div className={cell}>

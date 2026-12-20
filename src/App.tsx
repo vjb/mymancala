@@ -205,20 +205,9 @@ function MancalaGame() {
                 setHoveredPit={game.setHoveredPit} tutorWarning={game.tutorWarning}
                 lastMovedPit={game.state.lastMovedPit} gameMode={game.state.gameMode}
                 onPitClick={game.handlePitClick} onSandboxAdjust={game.handleSandboxPitAdjust}
-                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview && !graduated.has('freeTurnChips')}
+                theme={theme} currentSkin={currentSkin} bigMode={bigMode} tapTwice={tapTwice} rules={game.state.rules} showFreeTurns={lenses.landingPreview && !graduated.has('freeTurnChips')} cueSide={game.state.gameMode === 'pve' ? game.state.humanPlayer : undefined}
               />
             </div>
-
-            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.state.board} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
-            <ActionBar
-              canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
-              onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
-              onToggleHints={() => setLens('bestMoveMarks', !lenses.bestMoveMarks)}
-              onResetGame={game.handleResetGame} gameMode={game.state.gameMode}
-              botName={activeBot.name} isAiThinking={game.isAiThinking}
-              theme={theme} currentSkin={currentSkin}
-              onOpenBotModal={() => setBotSelectOpen(true)}
-            />
 
             {game.tutorWarning && (
               <CoachPanel
@@ -229,6 +218,16 @@ function MancalaGame() {
                 currentSkin={currentSkin}
               />
             )}
+            {game.state.rules.matchFreeTurn && activePreset !== 'justPlay' && (() => { const me = (game.state.gameMode === 'pve' ? game.state.humanPlayer : game.state.currentPlayer) as 0 | 1; return <HouseRuleHud board={game.state.board} me={me} projected={game.isAnalyzing ? null : (me === 0 ? 1 : -1) * game.currentStoneAdvantage} projectedExact={game.isExactAnalysis} isGameOver={game.state.isGameOver} theme={theme} currentSkin={currentSkin} />; })()}
+            <ActionBar
+              canUndo={game.state.gameMovesHistory.length > 0 && !game.state.isGameOver}
+              onUndo={game.handleUndoMove} showHints={lenses.bestMoveMarks}
+              onToggleHints={() => setLens('bestMoveMarks', !lenses.bestMoveMarks)}
+              onResetGame={game.handleResetGame} gameMode={game.state.gameMode}
+              botName={activeBot.name} isAiThinking={game.isAiThinking}
+              theme={theme} currentSkin={currentSkin}
+              onOpenBotModal={() => setBotSelectOpen(true)}
+            />
           </div>
 
           {/* Right Column (Cols 8-12 on Desktop): Analysis & History */}

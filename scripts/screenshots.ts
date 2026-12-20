@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path';
 import { chromium, Page } from '@playwright/test';
 import { kalahMatchRuleSet as rs } from '../src/rules/kalah';
 import { freeTurnMoves, trapPits } from '../src/match/insights';
+import { runAnalysis } from '../src/workers/analyze';
 import { GameState } from '../src/rules/types';
 
 const OUT = resolve(process.argv[2] ?? '../mymancala-shots/latest');
@@ -103,12 +104,13 @@ const SHOTS: Shot[] = [
       await resume(p);
       let s = rs.initial();
       for (const m of matchMoves) s = rs.apply(s, m).state;
-      // Try South moves until the coach intercepts one.
-      for (const pit of rs.legalMoves(s).reverse()) {
-        await p.locator(`[data-testid="pit-${pit}"]`).click();
-        await p.waitForTimeout(700);
-        if (await p.locator('[data-testid="tutor-modal"]').isVisible().catch(() => false)) return;
-      }
+      // Tap the engine's clearest blunder here (largest regret), after the coach's analysis has landed.
+      const res = runAnalysis({ id: 0, rules: 'kalah-match', state: s, depth: 24, timeMs: 1500 });
+      const worst = res.evaluatedMoves[res.evaluatedMoves.length - 1];
+      if (worst.scoreDiff < 2.5) throw new Error(`no clear blunder in this position (worst ${worst.scoreDiff})`);
+      await p.waitForTimeout(1200);
+      await p.locator(`[data-testid="pit-${worst.pit}"]`).click();
+      await p.locator('[data-testid="tutor-modal"]').waitFor({ timeout: 4000 });
     },
   },
   {
@@ -159,6 +161,8 @@ try {
         await shot.setup(page, vp.mobile);
       } catch (e) { ok = false; note = (e as Error).message.split('\n')[0]; }
       await page.waitForTimeout(250);
+      // Full-page shots: let the fixed bottom tray sit at the end instead of floating mid-page.
+      await page.addStyleTag({ content: '[data-testid="bottom-tray"]{position:static!important}' });
       const file = `${vp.tag}-${shot.name}.png`;
       await page.screenshot({ path: join(OUT, file), fullPage: true });
       files.push({ vp: vp.tag, name: shot.name, file, ok, note });

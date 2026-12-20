@@ -35,6 +35,8 @@ interface BoardProps {
   rules?: RulesConfig;
   /** Free-turn chips and preview cues (the "Sowing Path Preview" lens). */
   showFreeTurns?: boolean;
+  /** The side the learner plays: house-rule cues only show on that side's turn (not the bot's). */
+  cueSide?: number;
 }
 
 export const Board: React.FC<BoardProps> = ({
@@ -59,7 +61,8 @@ export const Board: React.FC<BoardProps> = ({
   bigMode = false,
   tapTwice = false,
   rules,
-  showFreeTurns = false
+  showFreeTurns = false,
+  cueSide
 }) => {
   const { t } = useTranslation();
 
@@ -67,6 +70,7 @@ export const Board: React.FC<BoardProps> = ({
   const houseRule = Boolean(rules?.matchFreeTurn);
   const cueData = useMemo(() => {
     if (!houseRule || isGameOver || animatingState) return null;
+    if (cueSide !== undefined && cueSide !== currentPlayer) return null; // the bot's turn: no cues for its moves
     const me = currentPlayer as Player;
     const state = { board: displayBoard, turn: me, over: false };
     const freeTurns = new Map<number, 'store' | 'match' | null>();
@@ -87,7 +91,7 @@ export const Board: React.FC<BoardProps> = ({
       previewMatchPartner: isMatch && hoverPreview ? oppositePit(hoverPreview.lastLanding) : null,
       previewPathPits: hoverPreview ? hoverPreview.path.slice(0, -1) : [],
     };
-  }, [houseRule, isGameOver, animatingState, currentPlayer, displayBoard, hoverPreview]);
+  }, [houseRule, isGameOver, animatingState, currentPlayer, displayBoard, hoverPreview, cueSide]);
 
   const cuesFor = (pitIndex: number) =>
     cueData
