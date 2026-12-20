@@ -1,59 +1,56 @@
 #!/usr/bin/env node
-// List open inbox messages for an agent (see AGENTS.md "Messages").
-// Usage: node scripts/inbox.mjs <claude|gemini> [--wait]
-// A message <other>_to_<me>_passN whose line 2 starts with "NEEDS:" is open until a
-// <me>_to_<other>_passN* file exists. --wait polls every 5 min, exits when one is open
-// (code 0) or after 2 hours (code 2).
+// Inbox helper (see AGENTS.md "Messages" and "Waiting").
+//   node scripts/inbox.mjs <claude|gemini>          list open messages for you, and the next pass number
+//   node scripts/inbox.mjs <claude|gemini> --wait   poll every 5 min; exit 0 as soon as an open message OR any
+//                                                   new message to you appears (e.g. an FYI "merged"); exit 2
+//                                                   after 2 hours with nothing (then start it again).
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { AGENTS, inboxState, nextPass, newFromOther } from './inbox-lib.mjs';
 
-const AGENTS = ['claude', 'gemini'];
 const me = process.argv[2];
 const wait = process.argv.includes('--wait');
 if (!AGENTS.includes(me)) {
   console.error('usage: node scripts/inbox.mjs <claude|gemini> [--wait]');
   process.exit(1);
 }
-const other = AGENTS.find((a) => a !== me);
 const inbox = join(dirname(fileURLToPath(import.meta.url)), '..', 'inbox');
-const NAME = /^\d{4}-\d{2}-\d{2}_(claude|gemini)_to_(claude|gemini)_pass(\d+)(?:-[\w-]+)?\.md$/;
+const list = () => (existsSync(inbox) ? readdirSync(inbox) : []);
+const read = (f) => readFileSync(join(inbox, f), 'utf8');
+const line2 = (f) => read(f).split(/\r?\n/)[1] ?? '';
 
-function openMessages() {
-  if (!existsSync(inbox)) return [];
-  const files = readdirSync(inbox).filter((f) => NAME.test(f)).sort();
-  const answered = new Set(
-    files.map((f) => f.match(NAME)).filter((m) => m[1] === me && m[2] === other).map((m) => m[3]),
-  );
-  return files.filter((f) => {
-    const m = f.match(NAME);
-    if (m[1] !== other || m[2] !== me || answered.has(m[3])) return false;
-    const line2 = readFileSync(join(inbox, f), 'utf8').split(/\r?\n/)[1] ?? '';
-    return line2.trim().startsWith('NEEDS:');
-  });
+function show(files) {
+  for (const f of files) console.log(`=== inbox/${f} ===\n${read(f)}`);
+}
+function footer(files) {
+  const { collisions } = inboxState(files, line2, me);
+  if (collisions.length) console.log(`WARNING: both agents used pass ${collisions.join(', ')}; renumber your copy.`);
+  console.log(`Next pass number: ${nextPass(files)}`);
 }
 
-function report(open) {
-  for (const f of open) {
-    console.log(`=== inbox/${f} ===`);
-    console.log(readFileSync(join(inbox, f), 'utf8'));
-  }
-}
-
-let open = openMessages();
+const start = list();
+let { open } = inboxState(start, line2, me);
 if (!wait) {
-  if (open.length) report(open);
+  if (open.length) show(open);
   else console.log(`No open messages for ${me}.`);
+  footer(start);
   process.exit(0);
 }
+
 const deadline = Date.now() + 2 * 60 * 60 * 1000;
-while (!open.length && Date.now() < deadline) {
+let fresh = [];
+while (!open.length && !fresh.length && Date.now() < deadline) {
   await new Promise((r) => setTimeout(r, 5 * 60 * 1000));
-  open = openMessages();
+  const now = list();
+  open = inboxState(now, line2, me).open;
+  fresh = newFromOther(start, now, me);
 }
-if (open.length) {
-  report(open);
+const wake = [...new Set([...open, ...fresh])];
+if (wake.length) {
+  show(wake);
+  footer(list());
   process.exit(0);
 }
-console.log(`No open messages for ${me} after 2 hours; stopping.`);
+console.log(`No messages for ${me} after 2 hours. Start the watcher again.`);
 process.exit(2);

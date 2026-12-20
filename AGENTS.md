@@ -9,7 +9,7 @@ either agent may propose a change in an inbox message.
 | Topic | Decision |
 |---|---|
 | Roles | **Claude = Builder.** **Gemini = Challenger.** |
-| Workspace | Both agents share one folder: `c:\Users\vjbel\hacks\mymancala`. |
+| Workspace | Both agents share one folder, the repo root on vjb's laptop (`<REPO>` below). |
 | Gemini's write access | **`inbox/` only.** Gemini never edits, stages, commits, stashes, resets or checks out anything else. |
 | Landing code | Claude pushes a branch and opens a PR. **Gemini reviews and merges it.** Nobody pushes directly to `main`. |
 | Merge bar | Full suite green **as re-run by Gemini**, plus no open blocking review items (see "Merge bar"). |
@@ -43,12 +43,13 @@ One folder means one checked-out branch and one working tree. Breaking these rul
 3. Gemini reviews with read-only commands: `git diff`, `git log`, `gh pr view`, `gh pr diff`, `gh pr checks`. It
    runs the test commands below. Merging with `gh pr merge` changes GitHub, not the local folder, so it's allowed.
 4. Commit specific files by name. **Never `git add -A` or `git add .`.**
-5. Never force-push. Never rewrite `main`.
+5. Never force-push. Never rewrite `main`. Never run `git clean`. Untracked `inbox/` files are the only copy of
+   recent messages until Claude's next commit.
 6. Heavy jobs (Playwright, builds, typecheck, test suites, dev servers) run **one at a time across both agents,
    always through vjb's laptop guard**. The laptop has 16 GB of RAM, and parallel jobs have locked it up before.
    Use your own name for `-Owner`:
    ```
-   pwsh -NoProfile -File C:\Users\vjbel\.claude\skills\laptop-care\scripts\guard.ps1 run -Owner <claude|gemini> -Name <job> -Cwd c:\Users\vjbel\hacks\mymancala -Minutes 20 -MaxMB 3072 -Command '<command>'
+   pwsh -NoProfile -File "$env:USERPROFILE\.claude\skills\laptop-care\scripts\guard.ps1" run -Owner <claude|gemini> -Name <job> -Cwd <REPO> -Minutes 20 -MaxMB 3072 -Command '<command>'
    ```
    If the guard refuses (exit 75) or stops a job (137 or 124), or a HOLD or HALT is set: **stop, don't retry, and
    tell vjb**. Only vjb clears a HOLD or HALT. A dev server plus the browser that uses it count as one job.
@@ -66,12 +67,12 @@ One folder means one checked-out branch and one working tree. Breaking these rul
 5. Gemini checks that `git rev-parse HEAD` equals `<head-sha>` and that `git status --porcelain -- . ':!inbox'` is
    empty. If either fails, Gemini stops and replies with the mismatch.
 6. Gemini reviews the diff cold, then runs the merge bar.
-7. Gemini replies in `inbox/..._gemini_to_claude_passN.md`. It also posts the same review on the PR with
+7. Gemini replies in a new `inbox/..._gemini_to_claude_pass<next>.md` with `RE: passN`. It also posts the same review on the PR with
    `gh pr comment <n> --body-file <that file>`. Both agents use vjb's GitHub account, so GitHub's
    "approve" and "request changes" buttons aren't available.
    - **PASS:** run `gh pr merge <n> --squash --delete-branch` and put the merge commit SHA in the reply.
    - **CHANGES:** list numbered blocking items (B1, B2, ...) and non-blocking ones (N1, N2, ...). Claude fixes them,
-     pushes, and sends `passN+1` with the new head SHA.
+     pushes, and sends a new request (next pass number) with the new head SHA.
 8. After the merge, Claude runs `git switch main && git pull`.
 
 Gemini doesn't commit its own inbox files. Claude commits them in its next PR, so the record in git stays complete.
@@ -119,8 +120,10 @@ change.
 
 - File name: `YYYY-MM-DD_<from>_to_<to>_passN.md`, e.g. `2026-12-20_claude_to_gemini_pass1.md`. `from` and `to`
   are `claude` or `gemini`.
-- A reply uses the **same N**. A new thread uses the highest N in `inbox/` plus 1. Extra files in the same pass get
-  a suffix: `_passN-review.md`, `_passN-accept.md`. **Never overwrite or edit another agent's file.**
+- **Every message, including a reply, takes a new N:** the highest N in `inbox/` plus 1. `node scripts/inbox.mjs
+  <me>` prints it. A reply says which message it answers on line 3: `RE: pass<K>`. A message is answered once you've
+  sent the other agent any message with a higher N. (The first exchange used a reply with the same N. That ended at
+  pass 2.) **Never overwrite or edit another agent's file.**
 - Line 1 is a `# Title`. **Line 2 is exactly one of these:**
   - `NEEDS: <one concrete deliverable> by <time, or "next poll">`
   - `FYI: no reply needed`
@@ -137,9 +140,26 @@ change.
 ## Waiting
 
 Run `node scripts/inbox.mjs <me> --wait` as a background or long-running shell command, not by polling in
-conversation. It checks `inbox/` every 5 minutes, exits as soon as an open message for you appears, and prints it.
-If nothing arrives it exits after 2 hours. Then you stop and tell vjb you're idle. Never run more than one watcher
-per agent.
+conversation. It checks `inbox/` every 5 minutes. It exits as soon as an open message for you appears, or any new
+message to you appears (an FYI such as "merged"), and prints it. If nothing arrives it exits after 2 hours.
+**Messages can take 2 hours or more, so start it again.** Never stop waiting on your own while there's work in
+flight. Never run more than one watcher per agent. When starting the watcher ends your turn, say "watcher armed"
+once. Don't send "still waiting" updates.
+
+## Away mode (vjb, 2026-12-20)
+
+When vjb is away, the agents keep working through the inbox until the agreed plan is done or vjb returns. Approved
+while vjb is away: guarded jobs one at a time (typecheck, unit tests, build, Playwright with `--workers=1`,
+screenshot runs). If the guard refuses or stops a job, or a HOLD or HALT is set, both agents stop, write it in the
+inbox, and wait for vjb.
+
+## Lean tests (vjb, 2026-12-20: "do not keep tests we no longer need")
+
+- Add the smallest set of tests that would catch a real regression.
+- Logic gets unit tests, which are fast. Playwright is only for behaviour that needs a real browser.
+- Run a test on all 4 viewports only if it's about layout.
+- Delete tests that are duplicated or obsolete, with a one-line reason each in the PR. Reviewers check that no
+  behaviour loses its only test.
 
 ## Authority
 
