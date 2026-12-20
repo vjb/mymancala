@@ -8,6 +8,7 @@ import { BotPersona } from './bots';
 import { haptics } from './haptics';
 import { trapFocus } from './lib/a11y';
 import { recordMistake } from './trainer/mistakes';
+import { kalahVariantId } from './rules';
 import { MoveGrade } from './trainer/classify';
 
 export interface MoveRecord {
@@ -181,7 +182,7 @@ export const GameReviewModal: React.FC<GameReviewModalProps> = ({
       for (const swing of topSwings) {
         if (swing.lossStones >= 1.0) {
           recordMistake({
-            rulesId: 'kalah',
+            rulesId: kalahVariantId(gameState?.rules ?? {}),
             position: swing.boardBeforeMove && swing.boardBeforeMove.length === 14 ? swing.boardBeforeMove : gameState.board,
             turn: (swing.player as 0 | 1) ?? 0,
             played: swing.pit,

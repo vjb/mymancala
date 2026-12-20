@@ -107,6 +107,7 @@ export const ar: TranslationCatalog = {
   'settings.instantToggle': 'حركة البذر فورية',
   'settings.bonusTurnToggle': 'الانتهاء بالمخزن = نقلة إضافية',
   'settings.captureToggle': 'أسر الحفرة المقابلة',
+  'settings.matchToggle': 'قاعدة التطابق (نقلة إضافية عند التطابق)',
   'settings.diagnosticsBtn': 'تشغيل اختبارات السلامة قبل الإطلاق',
   'settings.language': 'اللغة / Language / Idioma:',
   'settings.tutorialBtn': 'كيفية اللعب (البرنامج التعليمي التفاعلي)',

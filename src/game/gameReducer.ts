@@ -1,5 +1,6 @@
 import { GameStateRecord, GameAction, MatchStats } from './gameTypes';
 import { createInitialState, simulateMove } from '../engine';
+import { KALAH_MATCH_OPTIONS } from '../rules/kalah';
 import { DEFAULT_BOT_ID, BOT_PERSONAS } from '../bots';
 
 export function createInitialGameState(stonesConfig = 4): GameStateRecord {
@@ -7,7 +8,7 @@ export function createInitialGameState(stonesConfig = 4): GameStateRecord {
   return {
     ...initialEngine,
     stonesConfig,
-    rules: { freeTurn: true, captureOpposite: true },
+    rules: { ...KALAH_MATCH_OPTIONS }, // the Matching House Rule is the default variant
     searchDepth: 5,
     gameMode: 'pve',
     humanPlayer: 0,
@@ -205,8 +206,12 @@ export function gameReducer(state: GameStateRecord, action: GameAction): GameSta
     case 'SET_SEARCH_DEPTH':
       return { ...state, searchDepth: action.payload };
 
-    case 'SET_RULES':
-      return { ...state, rules: { ...state.rules, ...action.payload } };
+    case 'SET_RULES': {
+      const rules = { ...state.rules, ...action.payload };
+      if (state.moveHistory.length === 0) return { ...state, rules };
+      // Moves played under one ruleset must never be replayed under another: start a fresh game.
+      return gameReducer({ ...state, rules }, { type: 'RESET_GAME' });
+    }
 
     case 'SET_SOW_SPEED':
       return { ...state, sowSpeed: action.payload };

@@ -107,6 +107,7 @@ export const es: TranslationCatalog = {
   'settings.instantToggle': 'Siembra instantánea',
   'settings.bonusTurnToggle': 'Terminar en almacén = Turno extra',
   'settings.captureToggle': 'Captura del hoyo opuesto',
+  'settings.matchToggle': 'Regla de la casa: coincidencia (turno extra al igualar)',
   'settings.diagnosticsBtn': 'Ejecutar pruebas de diagnóstico',
   'settings.language': 'Idioma / Language / اللغة:',
   'settings.tutorialBtn': 'Cómo jugar (Tutorial interactivo)',

@@ -1,9 +1,16 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useReducer } from 'react';
 import { GameStateRecord, GameAction, GameMode, SowSpeed, CoachSensitivity, TutorWarning, AnimatingState } from './gameTypes';
 import { gameReducer, createInitialGameState } from './gameReducer';
-import { P1_STORE, P2_STORE, P1_PITS, P2_PITS, simulateMove, RulesConfig, MoveSimulationResult, EvaluatedMove, analyzeAllMoves } from '../engine';
-import { kalahRuleSet, createKalahRuleSet } from '../rules';
+import { P1_STORE, P2_STORE, P1_PITS, P2_PITS, simulateMove, RulesConfig, MoveSimulationResult, EvaluatedMove } from '../engine';
+import { kalahRuleSet, createKalahRuleSet, kalahVariantId, KALAH_MATCH_OPTIONS } from '../rules';
 import { searchClient } from '../workers/searchClient';
+import { runAnalysis } from '../workers/analyze';
+
+/** Coach analysis: deepest iteration allowed, and its time budget per position (ms). */
+const COACH_MAX_DEPTH = 24;
+const COACH_TIME_MS = 400;
+/** Safety cap for the bot's own (depth-limited) search. */
+const BOT_TIME_MS = 2500;
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
 import { sounds } from '../sound';
@@ -15,6 +22,16 @@ interface UseGameOptions {
   lenses: LensState;
   onGameOver?: () => void;
   isReducedMotion?: boolean;
+}
+
+const RULES_KEY = 'mancala_rules_v1';
+const NO_RESULTS: EvaluatedMove[] = [];
+
+/** Options for a save that has none: follow its rulesId instead of assuming plain Kalah (B2.3). */
+function fallbackOptions(rulesId: string) {
+  return rulesId === 'kalah-match'
+    ? { stonesPerPit: 4, ...KALAH_MATCH_OPTIONS }
+    : { stonesPerPit: 4, freeTurn: true, captureOpposite: true, matchFreeTurn: false };
 }
 
 export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGameOptions) {
@@ -36,6 +53,16 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       if (savedSpeed && ['slow', 'normal', 'fast', 'instant'].includes(savedSpeed)) {
         initial.sowSpeed = savedSpeed;
       }
+      // The chosen variant persists across reloads and finished games (B2.2).
+      const savedRules = localStorage.getItem(RULES_KEY);
+      if (savedRules) {
+        const r = JSON.parse(savedRules);
+        if (r && typeof r === 'object') {
+          initial.rules = r.matchFreeTurn
+            ? { ...KALAH_MATCH_OPTIONS }
+            : { freeTurn: r.freeTurn !== false, captureOpposite: r.captureOpposite !== false, matchFreeTurn: false };
+        }
+      }
       const savedSens = localStorage.getItem('mancala_coach_sensitivity') as CoachSensitivity;
       if (savedSens && ['all', 'blunders_only'].includes(savedSens)) {
         initial.coachSensitivity = savedSens;
@@ -50,11 +77,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   useEffect(() => {
     const saved = loadGameSession();
     if (saved && saved.history.length > 0) {
-      const options = saved.options ?? {
-        stonesPerPit: 4,
-        freeTurn: true,
-        captureOpposite: true
-      };
+      const options = saved.options ?? fallbackOptions(saved.rulesId);
       const stonesPerPit = typeof options.stonesPerPit === 'number' && options.stonesPerPit > 0
         ? options.stonesPerPit
         : 4;
@@ -70,17 +93,14 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
   const handleResumeSavedGame = () => {
     if (!savedGamePrompt) return;
-    const options = savedGamePrompt.options ?? {
-      stonesPerPit: 4,
-      freeTurn: true,
-      captureOpposite: true
-    };
+    const options = savedGamePrompt.options ?? fallbackOptions(savedGamePrompt.rulesId);
     const stonesPerPit = typeof options.stonesPerPit === 'number' && options.stonesPerPit > 0
       ? options.stonesPerPit
       : 4;
     const rulesConfig: RulesConfig = {
       freeTurn: options.freeTurn !== false,
-      captureOpposite: options.captureOpposite !== false
+      captureOpposite: options.captureOpposite !== false,
+      matchFreeTurn: options.matchFreeTurn === true
     };
     const ruleSet = createKalahRuleSet({ ...rulesConfig, stonesPerPit });
     const replay = replayGameFromHistory(ruleSet, savedGamePrompt.history);
@@ -142,6 +162,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     try { localStorage.setItem('mancala_sow_speed', state.sowSpeed); } catch {}
   }, [state.sowSpeed]);
   useEffect(() => {
+    try { localStorage.setItem(RULES_KEY, JSON.stringify(state.rules)); } catch {}
+  }, [state.rules]);
+  useEffect(() => {
     try { localStorage.setItem('mancala_coach_sensitivity', state.coachSensitivity); } catch {}
   }, [state.coachSensitivity]);
 
@@ -151,11 +174,12 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       const history = state.moveHistory.map(m => m.pit);
       saveGameSession({
         version: 1,
-        rulesId: 'kalah',
+        rulesId: kalahVariantId(state.rules),
         options: {
           stonesPerPit: state.stonesConfig,
           freeTurn: state.rules.freeTurn,
-          captureOpposite: state.rules.captureOpposite
+          captureOpposite: state.rules.captureOpposite,
+          matchFreeTurn: state.rules.matchFreeTurn === true
         },
         history,
         mode: state.gameMode,
@@ -173,7 +197,13 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   const [visualBoard, setVisualBoard] = useState<number[] | null>(null);
   const [isAiThinking, setIsAiThinking] = useState(false);
   const [hoveredPit, setHoveredPit] = useState<number | null>(null);
-  const [analysisResults, setAnalysisResults] = useState<EvaluatedMove[]>([]);
+  const [rawAnalysisResults, setAnalysisResults] = useState<EvaluatedMove[]>([]);
+  // B1: every result is bound to the exact position it was computed for; results for any other position are
+  // treated as missing (never read stale moves after a free turn or a turn change).
+  const [analysisKey, setAnalysisKey] = useState<string | null>(null);
+  const positionKey = `${state.board.join(',')}|${state.currentPlayer}`;
+  const analysisReady = analysisKey === positionKey;
+  const analysisResults = analysisReady ? rawAnalysisResults : NO_RESULTS;
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [tutorWarning, setTutorWarning] = useState<TutorWarning | null>(null);
   const [showCoachDetails, setShowCoachDetails] = useState(false);
@@ -217,34 +247,46 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
     let isSubscribed = true;
     setIsAnalyzing(true);
+    const requestKey = `${state.board.join(',')}|${state.currentPlayer}`;
+
+    // The bot plays at its persona's strength; the coach always analyses the human's positions at full
+    // strength (deepest search that fits the time budget), so advice never weakens against easy bots.
+    const isEngineTurnNow =
+      state.gameMode === 'ai_vs_ai' || (state.gameMode === 'pve' && state.currentPlayer !== state.humanPlayer);
 
     const promise = searchClient.analyze({
-      rules: 'kalah',
+      rules: kalahVariantId(state.rules),
       rulesOptions: state.rules,
       state: {
         board: state.board,
         turn: state.currentPlayer as 0 | 1,
         over: state.isGameOver
       },
-      depth: state.searchDepth
+      depth: isEngineTurnNow ? state.searchDepth : COACH_MAX_DEPTH,
+      timeMs: isEngineTurnNow ? BOT_TIME_MS : COACH_TIME_MS
     });
     const reqId = searchClient.getCurrentRequestId();
 
     promise.then(res => {
       if (isSubscribed) {
         setAnalysisResults(res.evaluatedMoves);
+        setAnalysisKey(requestKey);
         setIsAnalyzing(false);
       }
     }).catch(err => {
       console.warn('Worker search error:', err);
-      if (isSubscribed) setIsAnalyzing(false);
+      if (isSubscribed) {
+        setAnalysisResults([]);
+        setAnalysisKey(requestKey); // ready (empty) so a queued tap still plays
+        setIsAnalyzing(false);
+      }
     });
 
     return () => {
       isSubscribed = false;
       searchClient.cancel(reqId);
     };
-  }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules]);
+  }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules, state.gameMode, state.humanPlayer]);
 
   // Move execution pipeline
   const executeMove = useCallback(async (pitIndex: number, force = false) => {
@@ -298,7 +340,14 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
       let chosenEval = analysisResults.find(m => m.pit === pitIndex);
       let bestMovePit = analysisResults[0]?.pit;
       if (!chosenEval) {
-        const fastEvals = analyzeAllMoves(currentBoard, player, Math.min(2, state.searchDepth), state.rules);
+        const fastEvals = runAnalysis({
+          id: -1,
+          rules: kalahVariantId(state.rules),
+          rulesOptions: state.rules,
+          state: { board: currentBoard, turn: player as 0 | 1, over: false },
+          depth: 2,
+          timeMs: 50
+        }).evaluatedMoves;
         chosenEval = fastEvals.find(m => m.pit === pitIndex) || fastEvals[0];
         if (bestMovePit === undefined && fastEvals[0]) {
           bestMovePit = fastEvals[0].pit;
@@ -561,6 +610,17 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     isReducedMotion
   ]);
 
+  const pendingPitRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!analysisReady || pendingPitRef.current === null) return;
+    const pit = pendingPitRef.current;
+    pendingPitRef.current = null;
+    if (state.board[pit] > 0 && !state.isGameOver) executeMove(pit);
+  }, [analysisReady, executeMove, state.board, state.isGameOver]);
+  useEffect(() => {
+    pendingPitRef.current = null; // a new position (or turn) drops any tap queued for the old one
+  }, [positionKey]);
+
   // 250ms tap debounce on pit clicks
   const handlePitClick = (pitIndex: number) => {
     const now = Date.now();
@@ -570,6 +630,12 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     if (animatingState || state.isGameOver) return;
     if (state.gameMode === 'pve' && state.currentPlayer !== state.humanPlayer) return;
     if (state.gameMode === 'ai_vs_ai') return;
+    // B1: the coach (and the recorded regret) must judge this exact position. If its analysis is still running
+    // (at most the coach budget, ~0.4 s), queue the tap; it plays as soon as the analysis lands.
+    if (state.gameMode === 'pve' && !analysisReady) {
+      pendingPitRef.current = pitIndex;
+      return;
+    }
     executeMove(pitIndex);
   };
 
@@ -655,19 +721,17 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     return state.board.reduce((a, b) => a + b, 0);
   }, [state.board, visualBoard, animatingState]);
 
+  const lastAdvantageRef = useRef(0);
   const currentStoneAdvantage = useMemo(() => {
     if (state.isGameOver) {
       return state.board[P1_STORE] - state.board[P2_STORE];
     }
-    if (!analysisResults || analysisResults.length === 0) return 0;
+    if (!analysisResults || analysisResults.length === 0) return lastAdvantageRef.current;
     const top = analysisResults[0];
-    const rawP1Score = state.currentPlayer === 0 ? top.score : -top.score;
-    if (top.exact) {
-      // Exact solver: score is ALREADY true stone margin from perspective of current player!
-      return rawP1Score;
-    }
-    const stones = rawP1Score / 3.5;
-    return Math.round(stones * 10) / 10;
+    // Every analysis score is the final stone margin for the player to move (exact or estimated).
+    const p1Stones = state.currentPlayer === 0 ? top.score : -top.score;
+    lastAdvantageRef.current = Math.round(p1Stones * 10) / 10;
+    return lastAdvantageRef.current;
   }, [state.isGameOver, state.board, state.currentPlayer, analysisResults]);
 
   const isExactAnalysis = useMemo(() => {

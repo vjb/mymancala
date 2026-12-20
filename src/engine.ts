@@ -26,6 +26,8 @@ export const P2_PITS = KALAH_P2_PITS;
 export interface RulesConfig {
   freeTurn: boolean;
   captureOpposite: boolean;
+  /** Matching House Rule (variant `kalah-match`). */
+  matchFreeTurn?: boolean;
 }
 
 // Legacy UI GameState interface preserved for callers
@@ -63,6 +65,8 @@ export interface EvaluatedMove {
   winProb: number;
   pv: number[];
   freeTurn: boolean;
+  /** Why the move gives another turn (Kalah family only). */
+  freeTurnKind?: 'store' | 'match' | null;
   captures: number;
   resultingBoard: number[];
   rank: number;

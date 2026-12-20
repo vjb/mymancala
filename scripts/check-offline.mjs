@@ -1,15 +1,17 @@
 // Offline check for the built app: one online visit, then reload offline and confirm the app renders.
 //   npm run build && node scripts/check-offline.mjs
 // Starts `vite preview` itself on port 4173 and stops it afterwards.
+// Live site: OFFLINE_URL=https://vjb.github.io/mymancala/ node scripts/check-offline.mjs (no local server).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const PORT = 4173;
-const APP_URL = `http://localhost:${PORT}/`;
+const LIVE = process.env.OFFLINE_URL;
+const APP_URL = LIVE || `http://localhost:${PORT}/`;
 // Run Vite's CLI directly with this Node (no shell, no npx), so it can be stopped cleanly on every OS.
 const viteBin = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
-const preview = spawn(process.execPath, [viteBin, 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+const preview = LIVE ? null : spawn(process.execPath, [viteBin, 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
@@ -60,7 +62,9 @@ try {
   try { console.error('  body:', (await globalThis.__page.evaluate(() => document.body.innerText)).slice(0, 300)); } catch {}
 } finally {
   await browser?.close();
-  preview.kill();
-  await new Promise((r) => (preview.exitCode !== null ? r() : preview.once('exit', r)));
+  if (preview) {
+    preview.kill();
+    await new Promise((r) => (preview.exitCode !== null ? r() : preview.once('exit', r)));
+  }
 }
 process.exit(failed ? 1 : 0);
