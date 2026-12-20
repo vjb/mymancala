@@ -2,18 +2,18 @@
 //   npm run build && node scripts/check-offline.mjs
 // Starts `vite preview` itself on port 4173 and stops it afterwards.
 import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const PORT = 4173;
-const URL = `http://localhost:${PORT}/`;
-const preview = spawn(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
-  stdio: 'ignore',
-  shell: process.platform === 'win32',
-});
+const APP_URL = `http://localhost:${PORT}/`;
+// Run Vite's CLI directly with this Node (no shell, no npx), so it can be stopped cleanly on every OS.
+const viteBin = fileURLToPath(new URL('../node_modules/vite/bin/vite.js', import.meta.url));
+const preview = spawn(process.execPath, [viteBin, 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
 
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(URL)).ok) return; } catch { /* not up yet */ }
+    try { if ((await fetch(APP_URL)).ok) return; } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 500));
   }
   throw new Error('preview server did not start');
@@ -32,7 +32,7 @@ try {
   page.on('pageerror', (e) => log.push(`pageerror: ${e.message}`));
   globalThis.__log = log;
   globalThis.__page = page;
-  await page.goto(URL);
+  await page.goto(APP_URL);
   await page.waitForSelector('[data-testid="pit-0"]');
   // Wait until the service worker controls the page and has precached the build.
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -61,6 +61,6 @@ try {
 } finally {
   await browser?.close();
   preview.kill();
-  if (process.platform === 'win32' && preview.pid) spawn('taskkill', ['/pid', String(preview.pid), '/t', '/f'], { stdio: 'ignore' });
+  await new Promise((r) => (preview.exitCode !== null ? r() : preview.once('exit', r)));
 }
 process.exit(failed ? 1 : 0);

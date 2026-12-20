@@ -92,7 +92,7 @@ export const ActionBar: React.FC<ActionBarProps> = ({
         >
           <Bot className="w-3.5 h-3.5 text-amber-400" />
           <span className="font-bold">Opponent: {botName}</span>
-          <span className="text-[10px] opacity-60 underline ml-0.5 hidden xs:inline">Change</span>
+          <span className="text-xs opacity-60 underline ml-0.5 hidden xs:inline">Change</span>
         </button>
       ) : (
         <div className={`hidden sm:flex items-center gap-2 px-3 py-1 rounded-xl border text-xs font-semibold ${

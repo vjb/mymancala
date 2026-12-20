@@ -109,7 +109,7 @@ export const BotSelectModal: React.FC<BotSelectModalProps> = ({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-extrabold text-sm sm:text-base tracking-tight">{bot.name}</span>
-                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${bot.badgeColor}`}>
+                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full border ${bot.badgeColor}`}>
                           {rating} Elo
                         </span>
                       </div>
@@ -138,7 +138,7 @@ export const BotSelectModal: React.FC<BotSelectModalProps> = ({
                 </p>
 
                 {/* Head-to-Head & Quote Preview */}
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/5 font-mono">
+                <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono">
                   <span className="italic opacity-80 truncate max-w-[260px]">
                     "{bot.quotes.start[0]}"
                   </span>

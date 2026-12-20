@@ -20,8 +20,8 @@ export function bytesToBase64Url(bytes: Uint8Array): string {
   let base64 = '';
   if (typeof btoa !== 'undefined') {
     base64 = btoa(binary);
-  } else if (typeof Buffer !== 'undefined') {
-    base64 = Buffer.from(binary, 'binary').toString('base64');
+  } else if (typeof (globalThis as any).Buffer !== 'undefined') {
+    base64 = (globalThis as any).Buffer.from(binary, 'binary').toString('base64');
   } else {
     // Fallback table-based encoder
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -51,8 +51,8 @@ export function base64UrlToBytes(str: string): Uint8Array {
   let binary: string;
   if (typeof atob !== 'undefined') {
     binary = atob(base64);
-  } else if (typeof Buffer !== 'undefined') {
-    binary = Buffer.from(base64, 'base64').toString('binary');
+  } else if (typeof (globalThis as any).Buffer !== 'undefined') {
+    binary = (globalThis as any).Buffer.from(base64, 'base64').toString('binary');
   } else {
     throw new Error('No base64 decoder available');
   }

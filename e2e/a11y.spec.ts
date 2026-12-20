@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 test.describe('Accessibility & Ergonomics E2E Suite', () => {
-  const skins = ['walnut', 'porcelain', 'obsidian', 'high-contrast'] as const;
+  const skins = ['walnut', 'porcelain', 'obsidian', 'high-contrast', 'emerald', 'amethyst'] as const;
 
   for (const skin of skins) {
     test(`axe audit on ${skin} skin has zero critical or serious violations`, async ({ page }) => {

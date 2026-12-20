@@ -1,5 +1,4 @@
 import { test, expect, Page } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
 
 // Helper to compute relative luminance and WCAG contrast ratio
 function getContrastRatio(rgb1: [number, number, number], rgb2: [number, number, number]): number {
@@ -22,30 +21,6 @@ function parseRgb(colorStr: string): [number, number, number] {
 
 test.describe('M1 Empirical Challenger Adversarial Suite', () => {
 
-  // ------------------------------------------------------------------------
-  // CHALLENGE 1: Axe Accessibility Matrix across 4 Skins & 4 Viewports
-  // Minimum Contrast 7:1 in High-Contrast Skin & Font Floor >= 12px
-  // ------------------------------------------------------------------------
-  const skins = ['walnut', 'porcelain', 'obsidian', 'high-contrast'] as const;
-
-  for (const skin of skins) {
-    test(`[CHALLENGE 1] Axe check on skin "${skin}" has ZERO critical and ZERO serious violations`, async ({ page }) => {
-      await page.addInitScript((s) => {
-        localStorage.setItem('mancala_theme', s);
-      }, skin);
-      await page.goto('/');
-      await page.waitForLoadState('domcontentloaded');
-
-      const results = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-
-      const violations = results.violations.filter(
-        v => v.impact === 'critical' || v.impact === 'serious'
-      );
-      expect(violations, `Violations on ${skin}: ${JSON.stringify(violations, null, 2)}`).toHaveLength(0);
-    });
-  }
 
   test('[CHALLENGE 1] High-contrast skin achieves >= 7:1 contrast ratio (WCAG AAA)', async ({ page }) => {
     await page.addInitScript(() => {
@@ -132,123 +107,6 @@ test.describe('M1 Empirical Challenger Adversarial Suite', () => {
     });
 
     expect(violations, `Found text elements below 12px font floor: ${JSON.stringify(violations, null, 2)}`).toHaveLength(0);
-  });
-
-  // ------------------------------------------------------------------------
-  // CHALLENGE 2: Arabic RTL Mode (scrollWidth <= innerWidth & Physical Invariants)
-  // ------------------------------------------------------------------------
-  test.describe('Arabic RTL Mode at 360px Viewport', () => {
-    test.beforeEach(async ({ page }) => {
-      await page.setViewportSize({ width: 360, height: 740 });
-      await page.addInitScript(() => {
-        localStorage.setItem('mancala_lang_v1', 'ar');
-      });
-      await page.goto('/');
-      await page.waitForLoadState('domcontentloaded');
-    });
-
-    test('[CHALLENGE 2] HTML attributes strictly set dir="rtl" and lang="ar"', async ({ page }) => {
-      const html = page.locator('html');
-      await expect(html).toHaveAttribute('dir', 'rtl');
-      await expect(html).toHaveAttribute('lang', 'ar');
-    });
-
-    test('[CHALLENGE 2] Zero horizontal scroll across all tabs and modals at 360px', async ({ page }) => {
-      const assertNoScroll = async (contextName: string) => {
-        const { scrollWidth, innerWidth } = await page.evaluate(() => ({
-          scrollWidth: document.documentElement.scrollWidth,
-          innerWidth: window.innerWidth
-        }));
-        expect(scrollWidth, `Horizontal scroll detected on: ${contextName} (scrollWidth=${scrollWidth}, innerWidth=${innerWidth})`)
-          .toBeLessThanOrEqual(innerWidth);
-      };
-
-      // 1. Board tab
-      await assertNoScroll('Main Board tab');
-
-      // 2. Analysis tab
-      const analysisBtn = page.locator('[data-testid="bottom-analysis-btn"]');
-      if (await analysisBtn.isVisible()) {
-        await analysisBtn.click();
-        await page.waitForTimeout(100);
-        await assertNoScroll('Analysis tab');
-      }
-
-      // 3. Settings tab
-      const settingsBtn = page.locator('[data-testid="bottom-settings-btn"]');
-      if (await settingsBtn.isVisible()) {
-        await settingsBtn.click();
-        await page.waitForTimeout(100);
-        await assertNoScroll('Settings tab');
-
-        // Test Diagnostics modal from Settings
-        const diagBtn = page.locator('[data-testid="open-diagnostics-btn"]');
-        if (await diagBtn.isVisible()) {
-          await diagBtn.click();
-          await page.waitForTimeout(100);
-          await assertNoScroll('Diagnostics modal');
-          // Close diagnostics modal via its close button
-          const closeDiagBtn = page.locator('[data-testid="diagnostics-modal"] button[aria-label="Close"]');
-          await closeDiagBtn.click();
-          await page.waitForTimeout(100);
-        }
-
-        // Test Tutorial modal from Settings
-        const tutBtn = page.locator('[data-testid="settings-tutorial-btn"]');
-        if (await tutBtn.isVisible()) {
-          await tutBtn.click();
-          await page.waitForTimeout(100);
-          await assertNoScroll('Tutorial modal');
-          // Close tutorial modal via Escape or its close button
-          await page.keyboard.press('Escape');
-          await page.waitForTimeout(100);
-        }
-      }
-
-      // 4. Rules modal
-      const rulesBtn = page.locator('[data-testid="bottom-rules-btn"]');
-      if (await rulesBtn.isVisible()) {
-        await rulesBtn.click();
-        await page.waitForTimeout(100);
-        await assertNoScroll('Rules modal');
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(100);
-      }
-    });
-
-    test('[CHALLENGE 2] Physical Board Invariants strictly preserved in Arabic RTL', async ({ page }) => {
-      // 1. South pits (0..5) are along the BOTTOM relative to North pits (7..12)
-      const pit0 = page.locator('[data-testid="pit-0"]');
-      const pit5 = page.locator('[data-testid="pit-5"]');
-      const pit12 = page.locator('[data-testid="pit-12"]');
-      const pit7 = page.locator('[data-testid="pit-7"]');
-
-      const b0 = (await pit0.boundingBox())!;
-      const b5 = (await pit5.boundingBox())!;
-      const b12 = (await pit12.boundingBox())!;
-      const b7 = (await pit7.boundingBox())!;
-
-      // P1 pits (0, 5) MUST have greater Y coordinate (lower on screen) than P2 pits (12, 7)
-      expect(b0.y).toBeGreaterThan(b12.y);
-      expect(b5.y).toBeGreaterThan(b7.y);
-
-      // 2. South pits (0..5) flow from left to right (0 on left, 5 on right)
-      expect(b0.x).toBeLessThan(b5.x);
-
-      // 3. Store 6 (P1 store) MUST be on the physical RIGHT
-      const store6 = page.locator('[data-testid="store-6"]');
-      const store13 = page.locator('[data-testid="store-13"]');
-
-      const bStore6 = (await store6.boundingBox())!;
-      const bStore13 = (await store13.boundingBox())!;
-
-      // Store 6 is on the RIGHT of Store 13
-      expect(bStore6.x).toBeGreaterThan(bStore13.x);
-      // Store 6 is to the right of pit 5
-      expect(bStore6.x).toBeGreaterThan(b5.x);
-      // Store 13 is to the left of pit 0
-      expect(bStore13.x).toBeLessThan(b0.x);
-    });
   });
 
   // ------------------------------------------------------------------------

@@ -110,7 +110,7 @@ export function getHighlightStyle(kind: HighlightKind, skin = 'walnut'): Highlig
       case 'best':
         return {
           ringClass: 'ring-4 ring-yellow-300 bg-yellow-400/20',
-          badge: { text: '★ BEST', color: 'bg-black text-yellow-300 border border-yellow-300 font-black' }
+          badge: { text: '★', color: 'bg-black text-yellow-300 border border-yellow-300 font-black' } // short: fits a 360px pit; aria-label says "best"
         };
       case 'lastMove':
         return {

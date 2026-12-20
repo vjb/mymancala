@@ -26,7 +26,7 @@ export const StorePebbleStack: React.FC<StorePebbleStackProps> = ({
   return (
     <div className="flex-1 w-full flex flex-col justify-end items-center px-0.5 pb-1 overflow-hidden">
       {extra > 0 && (
-        <span className={`text-[10px] sm:text-xs font-mono font-bold px-1.5 py-0.5 mb-1 rounded-full border shadow-xs animate-in fade-in duration-150 ${
+        <span className={`text-xs font-mono font-bold px-1.5 py-0.5 mb-1 rounded-full border shadow-xs animate-in fade-in duration-150 ${
           theme === 'high-contrast'
             ? 'bg-black text-white border-white'
             : theme === 'porcelain'

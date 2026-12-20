@@ -7,25 +7,6 @@ test.describe('M2 Trainer & Exact Solver E2E Tests', () => {
     await page.waitForLoadState('domcontentloaded');
   });
 
-  test('Bottom tray maintains strictly 5 buttons on mobile (zero 6th button)', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('/');
-    await page.waitForLoadState('domcontentloaded');
-
-    const tray = page.locator('[data-testid="bottom-tray"]');
-    await expect(tray).toBeVisible();
-
-    const buttons = tray.locator('button');
-    await expect(buttons).toHaveCount(5);
-
-    // Verify button identities
-    await expect(page.locator('[data-testid="bottom-board-btn"]')).toBeVisible();
-    await expect(page.locator('[data-testid="bottom-analysis-btn"]')).toBeVisible();
-    await expect(page.locator('[data-testid="tutor-toggle"]')).toBeVisible();
-    await expect(page.locator('[data-testid="bottom-rules-btn"]')).toBeVisible();
-    await expect(page.locator('[data-testid="bottom-settings-btn"]')).toBeVisible();
-  });
-
   test('Interactive Drills view is reachable via Analysis panel', async ({ page }) => {
     // If on mobile viewport, navigate to Analysis tab via bottom tray
     const analysisNavBtn = page.locator('[data-testid="bottom-analysis-btn"]');

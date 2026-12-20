@@ -383,8 +383,8 @@ export const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
       {/* Desktop Candidates Table */}
       <div className="hidden sm:block overflow-hidden mt-2">
         <div className="flex items-center justify-between pb-1 px-1 text-xs">
-          <span className={`font-mono font-bold uppercase tracking-wider text-[11px] ${theme.cardTextMuted}`}>Candidate Moves</span>
-          <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold border ${
+          <span className={`font-mono font-bold uppercase tracking-wider text-xs ${theme.cardTextMuted}`}>Candidate Moves</span>
+          <span className={`px-1.5 py-0.5 rounded-full text-xs font-bold border ${
             isExact
               ? (currentSkin === 'porcelain' ? 'bg-emerald-100 text-emerald-950 border-emerald-400' : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30')
               : (currentSkin === 'porcelain' ? 'bg-stone-200 text-stone-800 border-stone-400' : 'bg-white/10 text-slate-300 border-white/15')

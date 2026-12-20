@@ -97,6 +97,6 @@ describe('highlights precedence', () => {
     const style = getHighlightStyle('best', 'high-contrast');
     expect(style.ringClass).toContain('yellow');
     expect(style.badge).not.toBeNull();
-    expect(style.badge?.text).toContain('BEST');
+    expect(style.badge?.text).toBe('★');
   });
 });
