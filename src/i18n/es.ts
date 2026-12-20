@@ -51,6 +51,7 @@ export const es: TranslationCatalog = {
   'preview.store': 'Almacén: turno extra',
   'preview.match': 'Coincidencia: turno extra',
   'preview.end': 'Fin del turno',
+  'preview.gameEnds': 'Termina la partida',
   'preview.trapWarning': 'Deja una trampa',
   'board.ccwFlow': '← Flujo de siembra antihorario',
   'board.ownStorePoints': 'Puntos de tu almacén →',

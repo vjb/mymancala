@@ -6,7 +6,11 @@ import { StatEvent, LeakTag, loadEvents, appendEvent, EVENTS_CHANGED } from '../
 import { leakStats, biggestLeak, drillQueue, nextDrillDue, ratingFromEvents, recentRegret, suggestOpponent } from '../../stats/derive';
 import { BOT_RATINGS } from '../../trainer/rating';
 import { BOT_PERSONAS } from '../../bots';
-import { runAnalysis } from '../../workers/analyze';
+import { SearchClient } from '../../workers/searchClient';
+
+/** Drills get their own worker so judging an answer never blocks the UI or cancels the game's analysis. */
+let drillClient: SearchClient | null = null;
+const getDrillClient = () => (drillClient ??= new SearchClient());
 import { explainHouseRuleMove } from '../../match/explain';
 import { KALAH_MATCH_OPTIONS, formatDescriptiveLabel } from '../../rules/kalah';
 import { EvaluatedMove } from '../../engine';
@@ -160,6 +164,7 @@ const DrillSession: React.FC<{
   const [result, setResult] = useState<{ chosen: number; correct: boolean; chosenEval: EvaluatedMove; best: EvaluatedMove } | null>(null);
   const locked = useRef(false);
   const moveLock = useRef(false);
+  const [judging, setJudging] = useState(false);
 
   if (!drill) {
     const mins = nextDue ? Math.max(1, Math.ceil((nextDue - now) / 60_000)) : null;
@@ -173,24 +178,30 @@ const DrillSession: React.FC<{
 
   const side = drill.turn === 0 ? 'South' : 'North';
 
-  const answer = (pit: number) => {
+  const answer = async (pit: number) => {
     if (locked.current) return;
     locked.current = true;
-    // Judge with a fresh full-strength analysis: any move within half a stone of the best counts as correct.
-    const res = runAnalysis({
-      id: -2,
-      rules: 'kalah-match',
-      rulesOptions: { ...KALAH_MATCH_OPTIONS },
-      state: { board: drill.position, turn: drill.turn, over: false },
-      depth: 24,
-      timeMs: 600,
-    });
-    const chosenEval = res.evaluatedMoves.find((m) => m.pit === pit);
-    const best = res.evaluatedMoves[0];
-    if (!chosenEval || !best) { locked.current = false; return; }
-    const correct = chosenEval.scoreDiff <= 0.5;
-    appendEvent({ type: 'drill_answered', mistakeId: drill.id, correct, chosen: pit });
-    setResult({ chosen: pit, correct, chosenEval, best });
+    setJudging(true);
+    try {
+      // Judge with a fresh full-strength analysis: any move within half a stone of the best counts as correct.
+      const res = await getDrillClient().analyze({
+        rules: 'kalah-match',
+        rulesOptions: { ...KALAH_MATCH_OPTIONS },
+        state: { board: drill.position, turn: drill.turn, over: false },
+        depth: 24,
+        timeMs: 600,
+      });
+      const chosenEval = res.evaluatedMoves.find((m) => m.pit === pit);
+      const best = res.evaluatedMoves[0];
+      if (!chosenEval || !best) { locked.current = false; return; }
+      const correct = chosenEval.scoreDiff <= 0.5;
+      appendEvent({ type: 'drill_answered', mistakeId: drill.id, correct, chosen: pit });
+      setResult({ chosen: pit, correct, chosenEval, best });
+    } catch {
+      locked.current = false; // let them try again
+    } finally {
+      setJudging(false);
+    }
   };
 
   const why = result && !result.correct
@@ -203,7 +214,7 @@ const DrillSession: React.FC<{
         <span className="font-bold flex items-center gap-1.5"><Brain className="w-4 h-4 text-emerald-400" /> Drill: {side} to move. Find the best move.</span>
         <span className={theme.cardTextMuted}>{remaining} due</span>
       </div>
-      <p className={theme.cardTextMuted}>No hints here: decide first, then see the answer.</p>
+      <p className={theme.cardTextMuted} aria-live="polite">{judging ? 'Checking your move…' : 'No hints here: decide first, then see the answer.'}</p>
       <Board
         displayBoard={drill.position}
         currentPlayer={drill.turn}

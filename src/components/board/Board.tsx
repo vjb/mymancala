@@ -78,7 +78,7 @@ export const Board: React.FC<BoardProps> = ({
     // A move that earns another turn gives the opponent no immediate reply, so it leaves no trap yet.
     const traps = new Set(hoverPreview?.earnedFreeTurn ? [] : trapPits(kalahMatchRuleSet, trapBoard, me));
     const isMatch = Boolean(
-      hoverPreview && hoverPreview.earnedFreeTurn && hoverPreview.lastLanding !== (me === 0 ? P1_STORE : P2_STORE)
+      hoverPreview && hoverPreview.earnedFreeTurn && !hoverPreview.isGameOver && hoverPreview.lastLanding !== (me === 0 ? P1_STORE : P2_STORE)
     );
     return {
       freeTurns,
@@ -103,7 +103,7 @@ export const Board: React.FC<BoardProps> = ({
 
   // One plain-language line describing the previewed move's outcome (fixed height: no layout shift).
   const previewOutcome = hoverPreview && houseRule
-    ? `${hoverPreview.earnedFreeTurn ? (cueData?.previewIsMatch ? t('preview.match') : t('preview.store')) : t('preview.end')}${
+    ? `${hoverPreview.isGameOver ? t('preview.gameEnds') : hoverPreview.earnedFreeTurn ? (cueData?.previewIsMatch ? t('preview.match') : t('preview.store')) : t('preview.end')}${
         cueData && cueData.traps.size > 0 ? ` · ${t('preview.trapWarning')}` : ''
       }`
     : null;

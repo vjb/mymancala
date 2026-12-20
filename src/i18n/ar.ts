@@ -51,6 +51,7 @@ export const ar: TranslationCatalog = {
   'preview.store': 'المخزن: نقلة إضافية',
   'preview.match': 'تطابق: نقلة إضافية',
   'preview.end': 'ينتهي الدور',
+  'preview.gameEnds': 'تنتهي اللعبة',
   'preview.trapWarning': 'تترك فخًا',
   'board.ccwFlow': '← اتجاه البذر عكس عقارب الساعة',
   'board.ownStorePoints': 'نقاط مخزنك الخاص →',

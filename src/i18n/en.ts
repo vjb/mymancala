@@ -48,6 +48,7 @@ export const en = {
   'preview.store': 'Store: another turn',
   'preview.match': 'Match: another turn',
   'preview.end': 'Turn ends',
+  'preview.gameEnds': 'Ends the game',
   'preview.trapWarning': 'Leaves a trap',
   'board.ccwFlow': '← Counter-Clockwise Sowing Flow',
   'board.ownStorePoints': 'Own Store Points →',
