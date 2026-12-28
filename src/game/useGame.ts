@@ -14,8 +14,8 @@ const BOT_TIME_MS = 2500;
 import { saveGameSession, loadGameSession, clearSavedGame, replayGameFromHistory, SavedGameV1 } from '../lib/storage';
 import { generateTacticalExplanation } from '../tactics';
 import { explainHouseRuleMove } from '../match/explain';
-import { leakTags } from '../match/tags';
-import { appendEvent } from '../stats/events';
+import { recordTurnMistake, recordCompletedMatch } from './matchOutcomes';
+import { recordActivity } from '../progress/progress';
 import { sounds } from '../sound';
 import { haptics } from '../haptics';
 import { BOT_PERSONAS, DEFAULT_BOT_ID, getBotReaction, BotReactionEvent } from '../bots';
@@ -301,7 +301,7 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     };
   }, [state.board, state.currentPlayer, state.isGameOver, state.searchDepth, state.rules, state.gameMode, state.humanPlayer]);
 
-  // House-rule trainer: log the human's mistakes (regret >= 2 stones) to the event log, once per position.
+  // Trainer mistake logging: log the human's mistakes (regret >= 2 stones) once per turn into the active rule set's drill store.
   const loggedMistakeKey = useRef<string | null>(null);
   /** Regret of the move the player first chose in each position this game (board key -> stones). */
   const firstChoiceRegret = useRef(new Map<string, number>());
@@ -309,27 +309,25 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
   const wasCoached = useRef(false);
   const anyCoachingAid = Object.values(lenses).some(Boolean);
   const logMistake = useCallback((board: number[], player: number, pit: number, moveEval: EvaluatedMove, best: EvaluatedMove | undefined) => {
-    if (!state.rules.matchFreeTurn || state.gameMode !== 'pve' || player !== state.humanPlayer) return;
+    if (state.gameMode !== 'pve' || player !== state.humanPlayer) return;
     if (!best || moveEval.scoreDiff < 2) return;
     // One drill per turn: the first bad choice is the gap in instinct; take-backs on the same turn don't add more.
     const key = `${board.join(',')}|${player}|${state.moveHistory.length}`;
     if (loggedMistakeKey.current === key) return;
-    loggedMistakeKey.current = key;
-    appendEvent({
-      type: 'mistake_logged',
-      position: [...board],
-      turn: player as 0 | 1,
-      played: pit,
-      best: best.pit,
-      regret: moveEval.scoreDiff,
-      exact: Boolean(moveEval.exact),
-      tags: leakTags({
-        board, player: player as 0 | 1, played: pit, best: best.pit, regret: moveEval.scoreDiff, exact: Boolean(moveEval.exact),
-        bestPv: best.pv, playedPv: moveEval.pv, isPlausible: plausibleReply(player as 0 | 1),
-        pvs: Object.fromEntries(analysisResults.map((m) => [m.pit, m.pv])),
-      }),
+    const recorded = recordTurnMistake({
+      rules: state.rules,
+      gameMode: state.gameMode,
+      player,
+      humanPlayer: state.humanPlayer,
+      board,
+      pit,
+      moveEval,
+      bestEval: best,
+      analysisResults,
+      isPlausible: state.rules.matchFreeTurn ? plausibleReply(player as 0 | 1) : undefined,
     });
-  }, [state.rules.matchFreeTurn, state.gameMode, state.humanPlayer, state.moveHistory.length, analysisResults]);
+    if (recorded) loggedMistakeKey.current = key;
+  }, [state.rules, state.gameMode, state.humanPlayer, state.moveHistory.length, analysisResults]);
 
   // Move execution pipeline
   const executeMove = useCallback(async (pitIndex: number, force = false) => {
@@ -401,6 +399,9 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
 
       if (chosenEval) {
         if (state.gameMode === 'pve' && player === state.humanPlayer && anyCoachingAid) wasCoached.current = true;
+        if (state.gameMode === 'pve' && player === state.humanPlayer && result.capturedStones > 0) {
+          recordActivity({ type: 'capture_made', captures: result.capturedStones });
+        }
         logMistake(currentBoard, player, pitIndex, chosenEval, analysisResults[0]);
         const activeBot = BOT_PERSONAS[state.selectedBotId];
         dispatch({
@@ -620,13 +621,13 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     wasCoached.current = false;
   }
 
-  // House-rule trainer: record each finished game against a bot once (feeds rating, history, progress).
+  // Record each finished game against a bot once across progress/streaks/badges and the active variant's rating store.
   const loggedGameKey = useRef<string | null>(null);
   useEffect(() => {
     if (state.moveHistory.length === 0) resetGameMemory(); // new game
   }, [state.moveHistory.length]);
   useEffect(() => {
-    if (!state.isGameOver || !state.rules.matchFreeTurn || state.gameMode !== 'pve') return;
+    if (!state.isGameOver || state.gameMode !== 'pve') return;
     const moves = state.moveHistory.map((m) => m.pit);
     const key = `${moves.join(',')}|${state.board.join(',')}`;
     if (loggedGameKey.current === key) return;
@@ -636,21 +637,20 @@ export function useGame({ lenses, onGameOver, isReducedMotion = false }: UseGame
     const firstChoice = (m: (typeof mine)[number]) =>
       (m.boardBeforeMove && firstChoiceRegret.current.get(m.boardBeforeMove.join(','))) ?? m.lossStones ?? 0;
     const avgRegret = mine.length ? mine.reduce((a, m) => a + firstChoice(m), 0) / mine.length : 0;
+    const hasMistakeOrBlunder = mine.some((m) => firstChoice(m) >= 2);
     const coached = wasCoached.current; // latched per move (Gemini C5): a last-move Just Play toggle can't fake it
-    const myScore = state.board[me === 0 ? P1_STORE : P2_STORE];
-    const oppScore = state.board[me === 0 ? P2_STORE : P1_STORE];
-    appendEvent({
-      type: 'game_finished',
-      bot: state.selectedBotId,
-      side: me,
-      result: myScore > oppScore ? 'win' : myScore < oppScore ? 'loss' : 'draw',
-      myScore,
-      oppScore,
-      avgRegret: Math.round(avgRegret * 100) / 100,
-      coached,
+    recordCompletedMatch({
+      rules: state.rules,
+      gameMode: state.gameMode,
+      humanPlayer: state.humanPlayer,
+      selectedBotId: state.selectedBotId,
+      board: state.board,
       moves,
+      avgRegret,
+      hasMistakeOrBlunder,
+      coached,
     });
-  }, [state.isGameOver, state.rules.matchFreeTurn, state.gameMode, state.moveHistory, state.board, state.humanPlayer, state.gameMovesHistory, state.selectedBotId]);
+  }, [state.isGameOver, state.rules, state.gameMode, state.moveHistory, state.board, state.humanPlayer, state.gameMovesHistory, state.selectedBotId]);
 
   // AI bot turn automation with deliberate thinking pause
   useEffect(() => {

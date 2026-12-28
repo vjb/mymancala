@@ -34,9 +34,14 @@ export function computeGameReviewData(state: GameStateRecord, activeBot: BotPers
     if (state.gameMode === 'pve' && state.isGameOver) ratingDelta = after - before;
   } else {
     const ratingProfile = loadRatingProfile();
+    const last = ratingProfile.history[ratingProfile.history.length - 1];
     if (state.gameMode === 'pve' && state.isGameOver) {
-      const outcome: 1 | 0.5 | 0 = state.winner === 0 ? 1 : state.winner === 1 ? 0 : 0.5;
-      ratingDelta = calculateRatingDelta(ratingProfile.rating, botRating, outcome, ratingProfile.gamesPlayed);
+      if (last) {
+        ratingDelta = last.delta;
+      } else {
+        const outcome: 1 | 0.5 | 0 = state.winner === 0 ? 1 : state.winner === 1 ? 0 : 0.5;
+        ratingDelta = calculateRatingDelta(ratingProfile.rating, botRating, outcome, ratingProfile.gamesPlayed);
+      }
     }
     p1Elo = ratingProfile.rating;
   }

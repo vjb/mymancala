@@ -3,7 +3,8 @@
  *
  * Implements:
  * - Local Elo rating ladder for human player vs bots.
- * - Calibrated bot ratings: Pip (900), Gary (1250), Pebble (1600), Kalah (1950).
+ * - Measured Matching House Rule bot ratings (docs/bot-tournament.txt, anchored at Pip = 900):
+ *   Pip (900), Gary (1112), Pebble (1272), Kalah (1280).
  * - K-factor: K=32 (provisional, < 30 games) and K=16 (standard, >= 30 games).
  * - Level titles: Novice (<1100), Apprentice (<1300), Tactician (<1500),
  *   Strategist (<1700), Master (<1900), Grandmaster (>=1900).
@@ -41,9 +42,9 @@ export const STORAGE_KEY_RATING = 'mancala_rating_v1';
 
 export const BOT_RATINGS: Record<string, number> = {
   pip: 900,
-  gary: 1250,
-  pebble: 1600,
-  kalah: 1950,
+  gary: 1112,
+  pebble: 1272,
+  kalah: 1280,
 };
 
 export const DEFAULT_RATING_PROFILE: Readonly<RatingProfile> = {

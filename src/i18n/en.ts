@@ -7,7 +7,7 @@ export const en = {
   'app.resumePrompt': 'You have an unfinished game in progress. Would you like to resume?',
   'app.continueGame': 'Continue Game',
   'app.newGameConfirm': 'New Game',
-  'app.footer': 'Mancala Analytical Engine • Handcrafted Artisanal Themes & Minimax PV Rollouts',
+  'app.footer': 'Mancala Coach • Alpha-Beta Search & Exact 14-Stone Endgame Solver',
   'action.undo': 'Undo',
   'action.hint': 'Hint',
 

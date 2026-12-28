@@ -3,6 +3,7 @@ import { X, Check, Bot, Zap, Swords, Award, Shield, Sparkles } from 'lucide-reac
 import { BOT_PERSONAS, BotPersona } from '../../bots';
 import { SkinTheme } from '../../theme';
 import { BOT_RATINGS, loadRatingProfile } from '../../trainer/rating';
+import { loadEvents } from '../../stats/events';
 import { haptics } from '../../haptics';
 
 interface BotSelectModalProps {
@@ -12,6 +13,7 @@ interface BotSelectModalProps {
   onSelectBot: (botId: string) => void;
   currentSkin: SkinTheme;
   theme: any;
+  houseRule?: boolean;
 }
 
 export const BotSelectModal: React.FC<BotSelectModalProps> = ({
@@ -21,9 +23,11 @@ export const BotSelectModal: React.FC<BotSelectModalProps> = ({
   onSelectBot,
   currentSkin,
   theme,
+  houseRule = false,
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const ratingProfile = loadRatingProfile();
+  const events = houseRule ? loadEvents() : [];
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -82,9 +86,18 @@ export const BotSelectModal: React.FC<BotSelectModalProps> = ({
           {botList.map((bot) => {
             const isSelected = bot.id === selectedBotId;
             const rating = BOT_RATINGS[bot.id.toLowerCase()] || (800 + bot.depth * 130);
-            const headToHeadMatches = ratingProfile.history.filter(h => h.opponentId.toLowerCase() === bot.id.toLowerCase());
-            const wins = headToHeadMatches.filter(h => h.result === 1).length;
-            const losses = headToHeadMatches.filter(h => h.result === 0).length;
+            const houseGames = houseRule
+              ? events.filter((e) => e.type === 'game_finished' && e.bot.toLowerCase() === bot.id.toLowerCase())
+              : [];
+            const headToHeadMatches = !houseRule
+              ? ratingProfile.history.filter(h => h.opponentId.toLowerCase() === bot.id.toLowerCase())
+              : [];
+            const wins = houseRule
+              ? houseGames.filter((g) => g.type === 'game_finished' && g.result === 'win').length
+              : headToHeadMatches.filter(h => h.result === 1).length;
+            const losses = houseRule
+              ? houseGames.filter((g) => g.type === 'game_finished' && g.result === 'loss').length
+              : headToHeadMatches.filter(h => h.result === 0).length;
 
             return (
               <div

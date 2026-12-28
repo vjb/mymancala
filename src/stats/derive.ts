@@ -184,9 +184,10 @@ export function regretBySupport(events: readonly StatEvent[], n = 5): { coached:
 }
 
 /**
- * Next opponent: the bot the player is expected to score closest to 45% against (a stretch, but winnable). Bot
- * ratings are 350 apart, so "at most 45%" would jump a beginner from a 64% bot straight to a 19% one.
- * `topped` when even the strongest bot is now comfortable (expected score above 55%).
+ * Next opponent: picks whichever of the four fixed-depth bots gives an expected score closest to 45%
+ * (a slight stretch, without jumping straight to an unwinnable tier). With four discrete bots, the
+ * actual expected score shown in the UI varies by player rating rather than sitting at 45% everywhere.
+ * `topped` is true when even the strongest bot is comfortable (expected score above 55%).
  */
 export function suggestOpponent(rating: number, botRatings: Record<string, number>): { bot: string; expected: number; topped: boolean } {
   const expected = (r: number) => 1 / (1 + 10 ** ((r - rating) / 400));
