@@ -10,6 +10,8 @@ Mancala Coach is a browser Mancala game that searches ahead in stones, proves sh
 
 The default game uses a matching house rule: there are no captures, and landing in your store or matching the stone count of the pit straight across gives you another turn. Game-tree search and an exact 14-stone endgame solver — not a language model — judge every move, so the coach only says what the board math backs up. You can switch to standard Kalah (opposite-pit captures) in Settings.
 
+<img src="docs/images/demo.webp" alt="Recording of a game. The coach warns about a costly move, exact scores appear near the end, and the mistake comes back later as a practice drill." width="780">
+
 ## Try it
 
 You need [Node.js](https://nodejs.org) 20 or newer. No API keys or accounts are used.
