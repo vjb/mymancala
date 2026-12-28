@@ -13,7 +13,7 @@
  * - Incorrect answer demotes to Box 1.
  */
 
-import { MoveGrade } from './classify';
+export type MoveGrade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
 export interface MistakeRecord {
   readonly id: string;

@@ -22,7 +22,7 @@ export const DEFAULT_ANALYSIS_MS = 350;
 
 type Grade = Pick<EvaluatedMove, 'classification' | 'badgeColor'>;
 
-/** Grade a move by stones lost versus the best move (same bands as trainer/classify.ts). */
+/** Grade a move by stones lost versus the best move (<=0.05 Best, <=1 Good, <=2 Inaccuracy, <=4 Mistake, >4 Blunder). */
 export function gradeByStones(lossStones: number): Grade {
   if (lossStones <= 0.05) return { classification: 'Excellent (Best)', badgeColor: 'bg-emerald-500/25 text-emerald-300 border-emerald-400' };
   if (lossStones <= 1) return { classification: 'Good', badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/30' };

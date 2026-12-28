@@ -7,9 +7,8 @@ import {
 import { BotPersona } from './bots';
 import { haptics } from './haptics';
 import { trapFocus } from './lib/a11y';
-import { recordMistake } from './trainer/mistakes';
+import { recordMistake, MoveGrade } from './trainer/mistakes';
 import { kalahVariantId } from './rules';
-import { MoveGrade } from './trainer/classify';
 
 export interface MoveRecord {
   player: number;
