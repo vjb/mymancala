@@ -52,7 +52,7 @@ export const THEMES: Record<SkinTheme, ThemeStyles> = {
   walnut: {
     id: 'walnut',
     name: 'Walnut',
-    tagline: 'Artisanal carved hardwood & polished river gemstones',
+    tagline: 'Carved hardwood & river pebbles',
     appBg: 'bg-[#14100d]',
     appText: 'text-[#f7f2ea]',
     headerBg: 'bg-[#1b140f]/90',
@@ -169,7 +169,7 @@ export const THEMES: Record<SkinTheme, ThemeStyles> = {
   'high-contrast': {
     id: 'high-contrast',
     name: 'High Contrast',
-    tagline: 'WCAG AAA 7:1 contrast ratio & tactile pattern recognition',
+    tagline: 'High-contrast text & patterned stones',
     appBg: 'bg-black',
     appText: 'text-white',
     headerBg: 'bg-black',

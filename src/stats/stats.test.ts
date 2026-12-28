@@ -91,10 +91,12 @@ describe('derived stats', () => {
     expect(q).toHaveLength(11);
   });
 
-  it('suggests the bot closest to a 45% expected score, and flags a topped-out ladder', () => {
-    expect(suggestOpponent(1000, BOT_RATINGS).bot).toBe('pip'); // 64% vs Pip beats 19% vs Gary for a beginner
-    expect(suggestOpponent(1200, BOT_RATINGS).bot).toBe('gary');
-    expect(suggestOpponent(2600, BOT_RATINGS)).toMatchObject({ bot: 'kalah', topped: true });
+  it('suggests the bot closest to a 45% expected score across measured bot ratings, and flags a topped-out ladder', () => {
+    expect(suggestOpponent(900, BOT_RATINGS).bot).toBe('pip');
+    expect(suggestOpponent(1000, BOT_RATINGS).bot).toBe('gary');
+    expect(suggestOpponent(1200, BOT_RATINGS).bot).toBe('pebble');
+    expect(suggestOpponent(1250, BOT_RATINGS).bot).toBe('kalah');
+    expect(suggestOpponent(1500, BOT_RATINGS)).toMatchObject({ bot: 'kalah', topped: true });
   });
 });
 

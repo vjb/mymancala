@@ -265,14 +265,14 @@ function MancalaGame() {
         diagnosticsOpen={diagnosticsOpen} setDiagnosticsOpen={setDiagnosticsOpen} tutorialOpen={tutorialOpen} setTutorialOpen={setTutorialOpen}
         audienceOpen={audienceOpen} setAudienceOpen={setAudienceOpen} legendOpen={legendOpen} setLegendOpen={setLegendOpen}
         botSelectOpen={botSelectOpen} setBotSelectOpen={setBotSelectOpen} selectedBotId={game.state.selectedBotId} onSelectBot={game.handleSetBot}
-        currentSkin={currentSkin} gameReviewData={gameReviewData} colorblindSafe={colorblindSafe}
+        currentSkin={currentSkin} gameReviewData={gameReviewData} gameState={game.state} colorblindSafe={colorblindSafe}
         onRematch={() => { setGameReviewOpen(false); game.handleResetGame(); }} onPracticeMistakes={() => { setMobileTab('analysis'); window.dispatchEvent(new Event('mancala-open-drills')); }}
         diagResults={diagResults} isDiagRunning={isDiagRunning} handleRunDiagnostics={handleRunDiagnostics}
         handleSelectProfile={handleSelectProfile} theme={theme} houseRule={Boolean(game.state.rules.matchFreeTurn)}
       />
 
       <footer className={`hidden sm:block border-t ${theme.headerBorder} py-3 px-4 text-center text-xs ${theme.cardTextMuted} transition-colors`}>
-        Mancala Analytical Engine • Handcrafted Artisanal Themes & Minimax PV Rollouts
+        Mancala Coach • Alpha-Beta Search & Exact 14-Stone Endgame Solver
       </footer>
     </div>
   );

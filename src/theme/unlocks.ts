@@ -1,6 +1,7 @@
 import { SkinTheme } from '../theme';
 import { ProgressState } from '../progress/types';
 import { loadProgress } from '../progress/progress';
+import { loadEvents } from '../stats/events';
 
 export interface SkinUnlockInfo {
   id: SkinTheme;
@@ -29,7 +30,7 @@ export const SKIN_UNLOCK_REGISTRY: Record<SkinTheme, SkinUnlockInfo> = {
   'high-contrast': {
     id: 'high-contrast',
     free: true,
-    description: 'WCAG AAA 7:1 accessibility skin (always unlocked)',
+    description: 'High-contrast patterned accessibility skin (always unlocked)',
   },
   emerald: {
     id: 'emerald',
@@ -61,6 +62,17 @@ export function isSkinUnlocked(skin: SkinTheme, progress?: ProgressState): boole
   }
   if (info.requiredBadges && info.requiredBadges.some(b => p.badges.includes(b))) {
     return true;
+  }
+  if (skin === 'emerald' && p.stats.gamesWon >= 1) {
+    return true;
+  }
+  if (skin === 'amethyst' && p.stats.puzzlesSolved >= 10) {
+    return true;
+  }
+  if (!progress && skin === 'emerald') {
+    if (loadEvents().some((e) => e.type === 'game_finished' && e.result === 'win')) {
+      return true;
+    }
   }
 
   return false;
