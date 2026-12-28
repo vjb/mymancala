@@ -76,7 +76,7 @@ That runs 319 unit checks covering the rules, search, endgame solver, drills, re
 
 ## More
 
-[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md)
+[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md) · [Agent skill](.claude/skills/calibrate-bots/SKILL.md)
 
 ## Credits and licence
 
