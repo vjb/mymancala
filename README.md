@@ -35,13 +35,13 @@ flowchart TD
   board["Board move"] --> check{"14 stones or fewer left?"}
   check -->|"No"| search["Look ahead a few turns<br/>(estimated stones)"]
   check -->|"Yes"| solver["Play out every move to the end"]
-  solver -->|"All moves solved in time"| coach["Coach and move scores"]
-  solver -->|"Step limit reached"| search
+  solver -->|"All moves solved"| coach["Coach and move scores"]
+  solver -->|"Limit reached"| search
   search --> coach
   coach -->|"Mistake of 2+ stones"| drills["Practice drills and next opponent"]
 ```
 
-While you play, a background helper scores every legal move by how many stones ahead or behind it leaves you. With more than 14 stones in play it looks several turns ahead and labels its numbers as estimates. At 14 stones or fewer it plays every legal move out to the end of the game, and the coach only uses the word "exactly" when every move on the board finishes within the step limit.
+While you play, a background helper scores every legal move by how many stones ahead or behind it leaves you. With more than 14 stones in play it looks several turns ahead and labels its numbers as estimates. At 14 stones or fewer it tries to play every legal move out to the end of the game. The coach only says "exactly" when all of them finish within a set limit on positions checked. If any one doesn't, every number stays an estimate. The two easiest bots skip this endgame search when choosing their own moves, so they stay beatable.
 
 When your first choice on a turn against a bot costs two or more stones, that position comes back later as a practice drill with no hints: after 10 minutes, 1 hour, and the next day, focused on the habit costing you the most stones. Small badges on the pits mark extra turns and opponent traps while you learn, then offer to hide after five clean games.
 
@@ -65,8 +65,8 @@ That runs 319 unit checks covering the rules, search, endgame solver, drills, re
 
 ## Limits
 
-- **Endgames are only proven up to 14 stones.** Above 14 stones, or when a branch hits the solver's step limit, the coach falls back to an estimate.
-- **The top two bots play at nearly the same strength.** Both use the same 14-stone solver, and long extra-turn chains use up most of the per-move search cap (`1272` vs `1280`).
+- **Endgames are only proven up to 14 stones.** Above that, or when the search checks too many positions, the coach gives an estimate.
+- **The top two bots play at nearly the same strength.** They are rated `1272` and `1280`, and both use the same solver in the endgame.
 - **Four bots leave gaps in difficulty.** Picking the bot closest to a 45% win chance gives a new player about a 34% chance against Greedy Gary.
 - **Standard Kalah uses a separate drill list.** Its drills return after 1, 3, and 7 days on that device only, and do not sync through GitHub.
 - **Accessibility checks cover WCAG AA, not full AAA.** All six themes pass automated AA scans, and only three text samples on High Contrast are checked at 7:1.
