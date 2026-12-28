@@ -1,0 +1,92 @@
+Command: npx playwright test --workers=1 --reporter=line
+UTC Date: 2026-12-28T06:42:09Z
+Base Commit: ffe1854 (on docs branch; zero src/ or e2e/ changes after ffe1854)
+
+Running 85 tests using 1 worker
+
+[1/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on walnut skin has zero critical or serious violations
+[2/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on porcelain skin has zero critical or serious violations
+[3/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on obsidian skin has zero critical or serious violations
+[4/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on high-contrast skin has zero critical or serious violations
+[5/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on emerald skin has zero critical or serious violations
+[6/85] [mobile-small] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on amethyst skin has zero critical or serious violations
+[7/85] [mobile-small] › e2e\a11y.spec.ts:26:3 › Accessibility & Ergonomics E2E Suite › keyboard 2D navigation traverses pits using arrow keys and plays via Enter
+[8/85] [mobile-small] › e2e\a11y.spec.ts:62:3 › Accessibility & Ergonomics E2E Suite › modal focus trap keeps focus inside modal and Escape closes it
+[9/85] [mobile-small] › e2e\a11y.spec.ts:79:3 › Accessibility & Ergonomics E2E Suite › high-contrast skin displays patterned pebbles
+[10/85] [mobile-small] › e2e\big-text.spec.ts:6:3 › 360px, big mode, L text: pits do not overlap and header controls stay on screen
+[11/85] [mobile-small] › e2e\big-text.spec.ts:6:3 › 360px, big mode, XL text: pits do not overlap and header controls stay on screen
+[12/85] [mobile-small] › e2e\challenger-m1.spec.ts:25:3 › M1 Empirical Challenger Adversarial Suite › [CHALLENGE 1] High-contrast skin achieves >= 7:1 contrast ratio (WCAG AAA)
+[13/85] [mobile-small] › e2e\challenger-m1.spec.ts:83:3 › M1 Empirical Challenger Adversarial Suite › [CHALLENGE 1] Hard font floor >= 12px at scale M across visible text
+[14/85] [mobile-small] › e2e\challenger-m1.spec.ts:115:3 › M1 Empirical Challenger Adversarial Suite › [CHALLENGE 3] Rapidly firing 50 key navigation events preserves bounds and invariants
+[15/85] [mobile-small] › e2e\challenger-m1.spec.ts:158:3 › M1 Empirical Challenger Adversarial Suite › [CHALLENGE 3] Rapid click barrage within <250ms is debounced without state desync
+[16/85] [mobile-small] › e2e\challenger-m1.spec.ts:213:3 › M1 Empirical Challenger Adversarial Suite › [CHALLENGE 4] "Erase My Data" triggers complete purge of all mancala_* keys
+[17/85] [mobile-small] › e2e\diagnostics-modal.spec.ts:4:3 › DiagnosticsModal Keyboard & Focus Accessibility › handles Escape dismissal and strictly traps Tab / Shift+Tab focus cycle
+[18/85] [mobile-small] › e2e\diagnostics-modal.spec.ts:72:3 › DiagnosticsModal Keyboard & Focus Accessibility › handles backdrop click dismissal
+[19/85] [mobile-small] › e2e\fast-tap.spec.ts:5:1 › a fast second tap after a free turn plays on the new board
+[20/85] [mobile-small] › e2e\m1_adversarial_stress.spec.ts:9:3 › M1 Adversarial E2E Stress Suite › Touch preview cancellation: preview cleans up instantly on touch-end, touch-cancel, and touch-move
+[21/85] [mobile-small] › e2e\m1_adversarial_stress.spec.ts:72:3 › M1 Adversarial E2E Stress Suite › Lens Presets: justPlay strictly disables all analysis UI and renders empty state on Analysis tab
+[22/85] [mobile-small] › e2e\m1_adversarial_stress.spec.ts:124:3 › M1 Adversarial E2E Stress Suite › Landing Preview Lens: toggling landingPreview off suppresses all landing rings, capture pulses, and trajectory badges
+[23/85] [mobile-small] › e2e\no-hscroll.spec.ts:17:3 › Zero Horizontal Scroll Guardrail › Main Board screen has zero horizontal scroll
+[24/85] [mobile-small] › e2e\no-hscroll.spec.ts:21:3 › Zero Horizontal Scroll Guardrail › Analysis tab has zero horizontal scroll
+[25/85] [mobile-small] › e2e\no-hscroll.spec.ts:29:3 › Zero Horizontal Scroll Guardrail › Settings tab has zero horizontal scroll
+[26/85] [mobile-small] › e2e\no-hscroll.spec.ts:37:3 › Zero Horizontal Scroll Guardrail › Rules modal has zero horizontal scroll
+[27/85] [mobile-small] › e2e\onboarding.spec.ts:6:3 › First-Run Onboarding Flow › clean launch opens AudiencePickerModal and selecting profile configures preset
+[28/85] [mobile-small] › e2e\onboarding.spec.ts:33:3 › First-Run Onboarding Flow › query param ?onboarding reopens modal even if completed
+[29/85] [mobile-small] › e2e\preserved-testids.spec.ts:9:3 › Preserved data-testid Runtime Completeness E2E Suite › verifies tutor modal and coach testids on mistake
+[30/85] [mobile-small] › e2e\rtl.spec.ts:12:3 › Arabic RTL & Board Invariant E2E Suite › verifies html attributes set to dir="rtl" and lang="ar"
+[31/85] [mobile-small] › e2e\rtl.spec.ts:18:3 › Arabic RTL & Board Invariant E2E Suite › asserts zero horizontal scroll in Arabic RTL mode at mobile viewport
+[32/85] [mobile-small] › e2e\rtl.spec.ts:26:3 › Arabic RTL & Board Invariant E2E Suite › CRITICAL INVARIANT: Physical board geometry is NOT mirrored in RTL mode
+[33/85] [mobile-small] › e2e\rtl.spec.ts:56:3 › Arabic RTL & Board Invariant E2E Suite › verifies Arabic translated strings and plural formatting
+[34/85] [mobile-small] › e2e\rtl.spec.ts:67:3 › Arabic RTL & Board Invariant E2E Suite › Settings modal in RTL has zero horizontal scroll
+[35/85] [mobile-small] › e2e\storage-stress.spec.ts:4:3 › Adversarial Storage Corruption & Resume E2E Harness › recovers cleanly from malformed JSON syntax in localStorage
+[36/85] [mobile-small] › e2e\storage-stress.spec.ts:28:3 › Adversarial Storage Corruption & Resume E2E Harness › full autosave and resume lifecycle with valid game history
+[37/85] [mobile-small] › e2e\trainer.spec.ts:10:3 › M2 Trainer & Exact Solver E2E Tests › Interactive Drills view is reachable via Analysis panel
+[38/85] [mobile-small] › e2e\trainer.spec.ts:34:3 › M2 Trainer & Exact Solver E2E Tests › Evaluation gauge renders truthfulness indicators
+[39/85] [mobile-small] › e2e\trainer.spec.ts:46:3 › M2 Trainer & Exact Solver E2E Tests › Game Review modal displays 5-tier classification
+[40/85] [mobile-small] › e2e\trainer.spec.ts:68:3 › M2 Trainer & Exact Solver E2E Tests › house-rule drill loop: due badge, no-hint drill, feedback
+[41/85] [mobile-small] › e2e\tray.spec.ts:9:3 › Bottom Navigation Tray Guardrail › Tray maintains strictly 5 fixed items and Rules is housed exclusively in tray
+[42/85] [mobile-small] › e2e\tutorial.spec.ts:9:3 › Interactive 8-Step Tutorial E2E Suite › completes 8-step tutorial walkthrough with zero horizontal scroll at 360px
+[43/85] [mobile-small] › e2e\tutorial.spec.ts:88:3 › Interactive 8-Step Tutorial E2E Suite › speech narration button is accessible in tutorial modal
+[44/85] [mobile-iphone] › e2e\no-hscroll.spec.ts:17:3 › Zero Horizontal Scroll Guardrail › Main Board screen has zero horizontal scroll
+[45/85] [mobile-iphone] › e2e\no-hscroll.spec.ts:21:3 › Zero Horizontal Scroll Guardrail › Analysis tab has zero horizontal scroll
+[46/85] [mobile-iphone] › e2e\no-hscroll.spec.ts:29:3 › Zero Horizontal Scroll Guardrail › Settings tab has zero horizontal scroll
+[47/85] [mobile-iphone] › e2e\no-hscroll.spec.ts:37:3 › Zero Horizontal Scroll Guardrail › Rules modal has zero horizontal scroll
+[48/85] [mobile-iphone] › e2e\rtl.spec.ts:12:3 › Arabic RTL & Board Invariant E2E Suite › verifies html attributes set to dir="rtl" and lang="ar"
+[49/85] [mobile-iphone] › e2e\rtl.spec.ts:18:3 › Arabic RTL & Board Invariant E2E Suite › asserts zero horizontal scroll in Arabic RTL mode at mobile viewport
+[50/85] [mobile-iphone] › e2e\rtl.spec.ts:26:3 › Arabic RTL & Board Invariant E2E Suite › CRITICAL INVARIANT: Physical board geometry is NOT mirrored in RTL mode
+[51/85] [mobile-iphone] › e2e\rtl.spec.ts:56:3 › Arabic RTL & Board Invariant E2E Suite › verifies Arabic translated strings and plural formatting
+[52/85] [mobile-iphone] › e2e\rtl.spec.ts:67:3 › Arabic RTL & Board Invariant E2E Suite › Settings modal in RTL has zero horizontal scroll
+[53/85] [mobile-iphone] › e2e\tray.spec.ts:9:3 › Bottom Navigation Tray Guardrail › Tray maintains strictly 5 fixed items and Rules is housed exclusively in tray
+[54/85] [tablet-portrait] › e2e\no-hscroll.spec.ts:17:3 › Zero Horizontal Scroll Guardrail › Main Board screen has zero horizontal scroll
+[55/85] [tablet-portrait] › e2e\no-hscroll.spec.ts:21:3 › Zero Horizontal Scroll Guardrail › Analysis tab has zero horizontal scroll
+[56/85] [tablet-portrait] › e2e\no-hscroll.spec.ts:29:3 › Zero Horizontal Scroll Guardrail › Settings tab has zero horizontal scroll
+[57/85] [tablet-portrait] › e2e\no-hscroll.spec.ts:37:3 › Zero Horizontal Scroll Guardrail › Rules modal has zero horizontal scroll
+[58/85] [tablet-portrait] › e2e\rtl.spec.ts:12:3 › Arabic RTL & Board Invariant E2E Suite › verifies html attributes set to dir="rtl" and lang="ar"
+[59/85] [tablet-portrait] › e2e\rtl.spec.ts:18:3 › Arabic RTL & Board Invariant E2E Suite › asserts zero horizontal scroll in Arabic RTL mode at mobile viewport
+[60/85] [tablet-portrait] › e2e\rtl.spec.ts:26:3 › Arabic RTL & Board Invariant E2E Suite › CRITICAL INVARIANT: Physical board geometry is NOT mirrored in RTL mode
+[61/85] [tablet-portrait] › e2e\rtl.spec.ts:56:3 › Arabic RTL & Board Invariant E2E Suite › verifies Arabic translated strings and plural formatting
+[62/85] [tablet-portrait] › e2e\rtl.spec.ts:67:3 › Arabic RTL & Board Invariant E2E Suite › Settings modal in RTL has zero horizontal scroll
+[63/85] [tablet-portrait] › e2e\tray.spec.ts:9:3 › Bottom Navigation Tray Guardrail › Tray maintains strictly 5 fixed items and Rules is housed exclusively in tray
+[64/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on walnut skin has zero critical or serious violations
+[65/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on porcelain skin has zero critical or serious violations
+[66/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on obsidian skin has zero critical or serious violations
+[67/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on high-contrast skin has zero critical or serious violations
+[68/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on emerald skin has zero critical or serious violations
+[69/85] [desktop-landscape] › e2e\a11y.spec.ts:8:5 › Accessibility & Ergonomics E2E Suite › axe audit on amethyst skin has zero critical or serious violations
+[70/85] [desktop-landscape] › e2e\a11y.spec.ts:26:3 › Accessibility & Ergonomics E2E Suite › keyboard 2D navigation traverses pits using arrow keys and plays via Enter
+[71/85] [desktop-landscape] › e2e\a11y.spec.ts:62:3 › Accessibility & Ergonomics E2E Suite › modal focus trap keeps focus inside modal and Escape closes it
+[72/85] [desktop-landscape] › e2e\a11y.spec.ts:79:3 › Accessibility & Ergonomics E2E Suite › high-contrast skin displays patterned pebbles
+[73/85] [desktop-landscape] › e2e\desktop.spec.ts:12:3 › Desktop settings drawer › header button opens the drawer with presets, and Escape closes it
+[74/85] [desktop-landscape] › e2e\desktop.spec.ts:21:3 › Desktop settings drawer › tutorial, diagnostics and Erase My Data are reachable from the drawer
+[75/85] [desktop-landscape] › e2e\desktop.spec.ts:30:3 › Desktop settings drawer › text is at least 12px on desktop, on the board and inside the open drawer
+[76/85] [desktop-landscape] › e2e\desktop.spec.ts:53:3 › Desktop settings drawer › the drill board fits its panel: no overlapping pits at 1280px (Gemini B1)
+[77/85] [desktop-landscape] › e2e\no-hscroll.spec.ts:17:3 › Zero Horizontal Scroll Guardrail › Main Board screen has zero horizontal scroll
+[78/85] [desktop-landscape] › e2e\no-hscroll.spec.ts:21:3 › Zero Horizontal Scroll Guardrail › Analysis tab has zero horizontal scroll
+[79/85] [desktop-landscape] › e2e\no-hscroll.spec.ts:29:3 › Zero Horizontal Scroll Guardrail › Settings tab has zero horizontal scroll
+[80/85] [desktop-landscape] › e2e\no-hscroll.spec.ts:37:3 › Zero Horizontal Scroll Guardrail › Rules modal has zero horizontal scroll
+[81/85] [desktop-landscape] › e2e\rtl.spec.ts:12:3 › Arabic RTL & Board Invariant E2E Suite › verifies html attributes set to dir="rtl" and lang="ar"
+[82/85] [desktop-landscape] › e2e\rtl.spec.ts:18:3 › Arabic RTL & Board Invariant E2E Suite › asserts zero horizontal scroll in Arabic RTL mode at mobile viewport
+[83/85] [desktop-landscape] › e2e\rtl.spec.ts:26:3 › Arabic RTL & Board Invariant E2E Suite › CRITICAL INVARIANT: Physical board geometry is NOT mirrored in RTL mode
+[84/85] [desktop-landscape] › e2e\rtl.spec.ts:56:3 › Arabic RTL & Board Invariant E2E Suite › verifies Arabic translated strings and plural formatting
+[85/85] [desktop-landscape] › e2e\rtl.spec.ts:67:3 › Arabic RTL & Board Invariant E2E Suite › Settings modal in RTL has zero horizontal scroll
+  85 passed (2.1m)

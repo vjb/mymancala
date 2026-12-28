@@ -62,8 +62,14 @@ function finish(id: number, moves: Omit<EvaluatedMove, 'rank' | 'scoreDiff' | 'e
 }
 
 /** Exact analysis of every legal move, or null if any part exceeds the solver budget. */
-function exactAnalysis(rs: RuleSet, s: GameState, id: number): AnalysisResult | null {
-  const root = solveExact(rs, s, 300_000);
+function exactAnalysis(
+  rs: RuleSet,
+  s: GameState,
+  id: number,
+  rootBudget = 300_000,
+  childBudget = 50_000
+): AnalysisResult | null {
+  const root = solveExact(rs, s, rootBudget);
   if (!root) return null;
   const moves = [];
   for (const pit of rs.legalMoves(s)) {
@@ -74,7 +80,7 @@ function exactAnalysis(rs: RuleSet, s: GameState, id: number): AnalysisResult | 
       const t = getTerminalScore(rs, r.state);
       value = r.state.turn === s.turn ? t : -t;
     } else {
-      const sol = solveExact(rs, r.state, 50_000);
+      const sol = solveExact(rs, r.state, childBudget);
       if (!sol) return null; // never report "exact" for a move we couldn't prove
       value = r.state.turn === s.turn ? sol.value : -sol.value;
       pv = [pit, ...sol.best];
@@ -94,7 +100,9 @@ export function runAnalysis(req: SearchRequest): AnalysisResult {
 
   // The exact solver plays perfectly; the easy bots (shallow depth) keep their own, beatable endgames.
   if (req.depth >= EXACT_MIN_DEPTH && countPlayableStones(rs, s) <= DEFAULT_ENDGAME_THRESHOLD) {
-    const exact = exactAnalysis(rs, s, req.id);
+    const rootBudget = req.solverBudgetNodes ?? 300_000;
+    const childBudget = req.childSolverBudgetNodes ?? Math.min(50_000, rootBudget);
+    const exact = exactAnalysis(rs, s, req.id, rootBudget, childBudget);
     if (exact) return exact;
   }
 

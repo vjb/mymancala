@@ -1,6 +1,7 @@
 import React from 'react';
 import { RotateCcw, Settings } from 'lucide-react';
 import { SkinTheme } from '../../theme';
+import { isSkinUnlocked, getSkinUnlockRequirement } from '../../theme/unlocks';
 
 interface HeaderProps {
   currentSkin: SkinTheme;
@@ -97,23 +98,30 @@ export const Header: React.FC<HeaderProps> = ({
               { id: 'high-contrast', label: 'Contrast' },
               { id: 'emerald', label: 'Emerald' },
               { id: 'amethyst', label: 'Amethyst' }
-            ].map((s) => (
-              <button
-                key={s.id}
-                data-testid={`skin-select-${s.id}`}
-                onClick={() => onSelectSkin(s.id as SkinTheme)}
-                title={s.label}
-                className={`px-1.5 sm:px-2 py-1 rounded-lg font-semibold transition text-xs ${
-                  currentSkin === s.id
-                    ? currentSkin === 'porcelain'
-                      ? 'bg-white text-[#2c2723] shadow-xs'
-                      : 'bg-white/20 text-white font-bold shadow-xs'
-                    : `${theme.cardTextMuted} hover:opacity-100`
-                }`}
-              >
-                {s.label}
-              </button>
-            ))}
+            ].map((s) => {
+              const skinId = s.id as SkinTheme;
+              const unlocked = isSkinUnlocked(skinId);
+              return (
+                <button
+                  key={s.id}
+                  data-testid={`skin-select-${s.id}`}
+                  disabled={!unlocked}
+                  onClick={() => unlocked && onSelectSkin(skinId)}
+                  title={unlocked ? s.label : `Locked: ${getSkinUnlockRequirement(skinId)}`}
+                  className={`px-1.5 sm:px-2 py-1 rounded-lg font-semibold transition text-xs ${
+                    currentSkin === s.id
+                      ? currentSkin === 'porcelain'
+                        ? 'bg-white text-[#2c2723] shadow-xs'
+                        : 'bg-white/20 text-white font-bold shadow-xs'
+                      : !unlocked
+                        ? 'opacity-40 cursor-not-allowed'
+                        : `${theme.cardTextMuted} hover:opacity-100`
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
           </div>
 
           {/* Settings Drawer Button */}

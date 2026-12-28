@@ -1,0 +1,31 @@
+=== Mancala Coach Paired Bot Calibration Tournament ===
+Command: node scripts/calibrate-bots.mjs 15 20261227 --out docs/bot-tournament.txt
+UTC Date: 2026-12-28T06:15:01.536Z
+Base Commit: 49c1ee8
+Ruleset: kalah-match (Matching House Rule: freeTurn=true, captureOpposite=false, matchFreeTurn=true)
+Eval Weights: {"sideStone":0.3,"freeTurnPit":1}, exact solver threshold <= 14 stones (depth >= 6)
+Deterministic Budget: maxDepth per persona, 35 x 1024-node ticks/move cap, seed=20261227, 15 openings x 2 sides x 6 pairs = 180 games
+Elapsed: 333.3s
+
+1. Overall Standings & Measured Elo (Bradley-Terry MLE anchored at pip = 900)
+   Fit: exact unsmoothed MLE (strongly connected), max score residual = 1.42e-14
+   Bot                    ID       Depth   Games    W    L    D   Score%   ExpectedPts   MeasuredElo
+   Speedy Pip             pip          2      90   11   75    4    14.4%          13.0           900
+   Greedy Gary            gary         4      90   37   47    6    44.4%          40.0          1112
+   Prof. Pebble           pebble       6      90   62   26    2    70.0%          63.0          1272
+   Grandmaster Kalah      kalah        8      90   63   25    2    71.1%          64.1          1280
+
+2. Head-to-Head Matrix (Row vs Col: W-L-D, Row Score %, Mean Stone Margin)
+   Pairing                            Games   A_Win  B_Win  Draw   A_Score%   MeanMargin(A)
+   pip (d=2) vs gary (d=4)               30       6     21     3      25.0%           -8.60
+   pip (d=2) vs pebble (d=6)             30       3     27     0      10.0%          -12.73
+   pip (d=2) vs kalah (d=8)              30       2     27     1       8.3%          -13.07
+   gary (d=4) vs pebble (d=6)            30       8     20     2      30.0%           -5.07
+   gary (d=4) vs kalah (d=8)             30       8     21     1      28.3%           -5.07
+   pebble (d=6) vs kalah (d=8)           30      15     15     0      50.0%           +0.00
+
+3. Seat Balance (South / First Player vs North / Second Player across paired games)
+   South Wins: 91 | North Wins: 82 | Draws: 7 | South Win %: 50.6% | South Score %: 52.5%
+
+4. BOT_RATINGS literal for src/trainer/rating.ts:
+   {"pip":900,"gary":1112,"pebble":1272,"kalah":1280}

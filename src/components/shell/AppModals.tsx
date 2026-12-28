@@ -10,10 +10,13 @@ import { BotSelectModal } from '../modals/BotSelectModal';
 import { InstallPrompt } from '../pwa/InstallPrompt';
 import { SkinTheme } from '../../theme';
 import { DiagnosticResult } from '../../preflight-diagnostics';
+import { GameStateRecord } from '../../game/gameTypes';
+import { recordActivity } from '../../progress/progress';
 
 export interface AppModalsProps {
   /** The Matching House Rule is in play: rules, legend and tutorial teach it instead of captures. */
   houseRule?: boolean;
+  gameState?: GameStateRecord;
   rulesOpen: boolean;
   setRulesOpen: (open: boolean) => void;
   gameReviewOpen: boolean;
@@ -44,6 +47,7 @@ export interface AppModalsProps {
 
 export const AppModals: React.FC<AppModalsProps> = ({
   houseRule = false,
+  gameState,
   rulesOpen,
   setRulesOpen,
   gameReviewOpen,
@@ -102,6 +106,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <GameReviewModal
         isOpen={gameReviewOpen}
         onClose={() => setGameReviewOpen(false)}
+        gameState={gameState}
         onRematch={onRematch}
         reviewData={gameReviewData}
         colorblindSafe={colorblindSafe}
@@ -118,6 +123,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <TutorialModal
         isOpen={tutorialOpen}
         onClose={() => setTutorialOpen(false)}
+        onComplete={() => { recordActivity({ type: 'tutorial_completed' }); }}
         currentSkin={currentSkin}
         houseRule={houseRule}
       />
@@ -158,6 +164,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
           onSelectBot={onSelectBot}
           currentSkin={currentSkin}
           theme={theme || { cardBg: 'bg-zinc-900', cardBorder: 'border-white/10' }}
+          houseRule={houseRule}
         />
       )}
     </>

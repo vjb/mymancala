@@ -1,0 +1,93 @@
+Command: npm run typecheck && npx vitest run --minWorkers=1 --maxWorkers=2 && npm run build && node scripts/check-offline.mjs
+UTC Date: 2026-12-28T06:47:06Z
+Base Commit: ffe1854 (on docs branch; local directory path on Vitest banner replaced with <repo>)
+
+> mymancala@1.0.0 typecheck
+> tsc --noEmit
+
+
+ RUN  v2.1.9 <repo>
+
+ ✓ src/rules/kalah.adversarial.test.ts (39 tests) 188ms
+ ✓ src/solver/endgame.adversarial.test.ts (6 tests) 251ms
+ ✓ src/stats/stats.test.ts (16 tests) 16ms
+ ✓ src/m1_adversarial_stress.test.ts (11 tests) 1777ms
+   ✓ M1 Adversarial Challenge 1: Highlight Precedence & Visual Invariants > strictly enforces single highlight role across exhaustive combinatoric state permutations 1748ms
+ ✓ src/stats/sync.test.ts (10 tests) 22ms
+ ✓ src/lib/storage-corruption.test.ts (13 tests) 9ms
+stderr | src/workers/searchClient.adversarial.test.ts > Adversarial Stress Suite: SearchClient Concurrent Query & Cancellation > verifies worker error recovery and rejection propagation to pending callers
+Web Worker error: { message: 'OOM simulated' }
+ ✓ src/workers/searchClient.adversarial.test.ts (4 tests) 32ms
+
+ ✓ src/game/matchOutcomes.test.ts (5 tests) 11ms
+ ✓ src/rules/kalah-match.test.ts (13 tests) 951ms
+   ✓ kalah-match: the Matching House Rule > random games: 48 stones conserved, never a capture, always terminate, 24-24 is a draw 943ms
+ ✓ src/trainer/explain.test.ts (11 tests) 7ms
+ ✓ src/trainer/mistakes.test.ts (6 tests) 77ms
+ ✓ src/rules/oware.test.ts (8 tests) 11ms
+ ✓ src/progress/progress.test.ts (6 tests) 6ms
+ ✓ src/game/gameReducer.test.ts (8 tests) 8ms
+ ✓ src/workers/analyze.test.ts (4 tests) 116ms
+ ✓ src/solver/endgame.test.ts (6 tests) 1896ms
+   ✓ Endgame Solver: 500-Position Cross-Check & Terminal Accuracy > matches reference minimax across 500 random positions with 0 mismatches 1871ms
+ ✓ src/components/board/highlights.test.ts (14 tests) 7ms
+ ✓ src/trainer/rating.test.ts (8 tests) 7ms
+ ✓ src/rules/kalah.test.ts (5 tests) 14541ms
+   ✓ Kalah RuleSet Equivalence Fuzz Suite (2,000 Games) > matches legacy simulateMove across 1000 games: Standard Kalah (Free Turn + Opposite Capture) 5233ms
+   ✓ Kalah RuleSet Equivalence Fuzz Suite (2,000 Games) > matches legacy simulateMove across 350 games: No Free Turns (Capture Opposite Only) 1856ms
+   ✓ Kalah RuleSet Equivalence Fuzz Suite (2,000 Games) > matches legacy simulateMove across 350 games: No Captures (Free Turn Only) 4013ms
+   ✓ Kalah RuleSet Equivalence Fuzz Suite (2,000 Games) > matches legacy simulateMove across 300 games: Pure Sowing (No Free Turns, No Captures) 3436ms
+ ✓ src/i18n/i18n.test.ts (11 tests) 54ms
+ ✓ src/share/codec.fuzz.test.ts (4 tests) 138ms
+ ✓ src/search.test.ts (3 tests) 664ms
+   ✓ Search correctness vs reference minimax > matches the reference at depths 1-4 on varied positions, sharing one cache 300ms
+   ✓ Search correctness vs reference minimax > keeps the cache bounded 349ms
+ ✓ src/preserved-testids.test.ts (35 tests) 27ms
+ ✓ src/match/explain.test.ts (6 tests) 601ms
+   ✓ house-rule coach explanations > never mentions captures 502ms
+ ✓ src/share/card.test.ts (2 tests) 6ms
+ ✓ src/puzzle/puzzle.verify.test.ts (4 tests) 528ms
+   ✓ Daily Puzzle Bank & Exact Solver Verification > re-verifies a representative sample of 30 bundled puzzles with exact solver in CI 422ms
+ ✓ src/match/insights.test.ts (5 tests) 7ms
+ ✓ src/tactics.test.ts (4 tests) 15ms
+ ✓ src/workers/searchClient.test.ts (4 tests) 10ms
+ ✓ src/lib/storage.test.ts (3 tests) 6ms
+ ✓ src/engine.test.ts (11 tests) 27ms
+ ✓ src/stories/stories.test.ts (4 tests) 10ms
+ ✓ src/lib/a11y.test.ts (4 tests) 5ms
+ ✓ src/theme/unlocks.test.ts (4 tests) 5ms
+ ✓ src/rules/sow-and-score.test.ts (4 tests) 7ms
+ ✓ src/lenses.test.ts (6 tests) 7ms
+ ✓ src/search/stoneSearch.test.ts (9 tests) 69183ms
+   ✓ stone-scale search > matches the exact endgame solver when it can search to the end 66451ms
+   ✓ stone-scale search > scores are from the mover's point of view: a mirrored position scores the same 406ms
+   ✓ stone-scale search > stays within its time budget on a busy midgame, and always returns an answer 311ms
+   ✓ runAnalysis contract > best move first, regret in stones >= 0, estimate labelled with its depth 2003ms
+ ✓ src/bots.test.ts (3 tests) 3ms
+
+ Test Files  38 passed (38)
+      Tests  319 passed (319)
+   Start at  01:47:13
+   Duration  76.63s (transform 1.60s, setup 0ms, collect 3.22s, tests 91.24s, environment 9ms, prepare 5.52s)
+
+
+> mymancala@1.0.0 build
+> tsc && vite build
+
+vite v5.4.21 building for production...
+transforming...
+✓ 1998 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                          1.10 kB │ gzip:   0.59 kB
+dist/assets/search.worker-Cs6VEL05.js   18.31 kB
+dist/assets/index-CXNBTdiB.css          90.59 kB │ gzip:  14.74 kB
+dist/assets/index-Bhne8Gtc.js          596.13 kB │ gzip: 159.02 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 14.32s
+precached 7 files: / /index.html /manifest.json /icon.svg /assets/index-Bhne8Gtc.js /assets/index-CXNBTdiB.css /assets/search.worker-Cs6VEL05.js
+OFFLINE OK: app renders after one online visit

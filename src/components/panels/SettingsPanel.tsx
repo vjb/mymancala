@@ -7,7 +7,6 @@ import { SkinTheme, THEMES } from '../../theme';
 import { isSkinUnlocked, SKIN_UNLOCK_REGISTRY } from '../../theme/unlocks';
 import { FontScale } from '../../lib/a11y';
 import { useTranslation, Locale } from '../../i18n';
-import { VARIANT_METADATA } from '../../rules';
 import { SyncSettings } from './SyncSettings';
 
 export interface SettingsPanelProps {
@@ -653,55 +652,63 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         </label>
       </div>
 
-      {/* Game Variants Catalog & Analysis Grades */}
-      <div className={`flex flex-col gap-2 pt-2 border-t ${theme.cardBorder}`}>
+      {/* Playable Rule Set Switcher */}
+      <div className={`flex flex-col gap-2 pt-2 border-t ${theme.cardBorder}`} role="group" aria-label="Rule Set">
         <div className="flex items-center justify-between">
           <span className={`text-xs font-bold ${currentSkin === 'porcelain' ? 'text-[#2c2723]' : 'text-slate-100'}`}>
-            Global Mancala Variants
+            Rule Set
           </span>
           <span className={`text-xs font-mono ${currentSkin === 'porcelain' ? 'text-[#4e463f]' : 'text-slate-400'}`}>
-            {Object.keys(VARIANT_METADATA).length} RuleSets
+            {rules.matchFreeTurn ? 'Matching House Rule' : rules.captureOpposite ? 'Standard Kalah' : 'Custom Kalah'}
           </span>
         </div>
         <div className="flex flex-col gap-1.5 text-xs">
-          {Object.values(VARIANT_METADATA).map(v => (
-            <div
-              key={v.id}
-              className={`p-2.5 rounded-xl border flex flex-col gap-1 ${
-                currentSkin === 'porcelain' ? 'bg-[#ede5d8] border-[#dbd0c0] text-[#2c2723]' : 'bg-white/5 border-white/10'
+          {[
+            {
+              id: 'kalah-match',
+              testId: 'ruleset-kalah-match',
+              name: 'Kalah: Matching House Rule (Default)',
+              active: rules.matchFreeTurn === true,
+              apply: () => onChangeRules({ matchFreeTurn: true, captureOpposite: false, freeTurn: true }),
+              description:
+                'No captures. Landing in your store, or landing in any pit on either side so its stone count matches the opposite pit, grants another turn.',
+            },
+            {
+              id: 'kalah',
+              testId: 'ruleset-kalah',
+              name: 'Standard Kalah',
+              active: !rules.matchFreeTurn && rules.captureOpposite && rules.freeTurn,
+              apply: () => onChangeRules({ matchFreeTurn: false, captureOpposite: true, freeTurn: true }),
+              description:
+                'Classic 6-pit Kalah. Landing in your store grants another turn; landing in an empty pit on your side captures opposite stones.',
+            },
+          ].map((variant) => (
+            <button
+              key={variant.id}
+              type="button"
+              data-testid={variant.testId}
+              aria-pressed={variant.active}
+              onClick={variant.apply}
+              className={`text-left p-2.5 rounded-xl border flex flex-col gap-1 transition ${
+                variant.active
+                  ? currentSkin === 'porcelain'
+                    ? 'bg-amber-100 border-amber-500 text-amber-950'
+                    : currentSkin === 'high-contrast'
+                      ? 'bg-white text-black border-2 border-white'
+                      : 'bg-amber-500/20 border-amber-500/60 text-amber-200'
+                  : currentSkin === 'porcelain'
+                    ? 'bg-[#ede5d8] border-[#dbd0c0] text-[#2c2723] hover:border-stone-400'
+                    : currentSkin === 'high-contrast'
+                      ? 'bg-black text-white border-2 border-white'
+                      : 'bg-white/5 border-white/10 text-slate-200 hover:border-white/25'
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <span>{v.name}</span>
-                  {v.isBeta && (
-                    <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold border ${
-                      currentSkin === 'porcelain'
-                        ? 'bg-amber-900/15 text-amber-950 border-amber-800/40'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    }`}>
-                      Beta
-                    </span>
-                  )}
-                </div>
-                <span className={`text-xs px-1.5 py-0.5 rounded-md font-mono border ${
-                  v.analysisGrade === 'exact-endgame+search'
-                    ? (currentSkin === 'porcelain'
-                        ? 'bg-emerald-900/15 text-emerald-950 border-emerald-800/40'
-                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30')
-                    : (currentSkin === 'porcelain'
-                        ? 'bg-amber-900/15 text-amber-950 border-amber-800/40'
-                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/20')
-                }`}>
-                  {v.analysisGrade === 'exact-endgame+search' ? 'Exact + Search' : 'Search Only'}
-                </span>
+              <div className="flex items-center justify-between gap-1.5 flex-wrap font-bold">
+                <span>{variant.name}</span>
+                <span className="text-xs font-mono opacity-80">Exact + Search</span>
               </div>
-              <p className={`text-xs leading-snug ${
-                currentSkin === 'porcelain' ? 'text-[#3e2714]' : 'text-slate-300'
-              }`}>
-                {v.description}
-              </p>
-            </div>
+              <p className="text-xs leading-snug opacity-90">{variant.description}</p>
+            </button>
           ))}
         </div>
       </div>

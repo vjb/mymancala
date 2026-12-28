@@ -1,151 +1,83 @@
 # Mancala Coach
 
-A modern analytical Mancala game and trainer inspired by GNU Backgammon. Play casually with a pure tactile board, or turn on deep analytical overlays to elevate your tactical foresight. Runs entirely inside modern browsers with zero tracking, zero accounts, and complete offline PWA capability.
+Mancala Coach is a browser Mancala game that searches ahead in stones, proves short endgames to the end, and turns your mistakes into practice drills.
 
-**Play it:** https://vjb.github.io/mymancala/ (installable on a phone, works offline after the first visit).
+**Play it:** https://vjb.github.io/mymancala/ (works offline after one visit, with no account).
 
-## Matching House Rule Trainer
+<img src="docs/images/desktop-coach.png" alt="Desktop game in Coach mode showing MATCH and TRAP pit badges on a wooden Mancala board, a coach warning explaining a 3.1-stone mistake, and a table ranking all five legal moves." width="780">
 
-The default game is Kalah with a **Matching House Rule**, and the trainer is built to make you good at it fast.
+*A mid-game position under the matching house rule, reached from a seeded opening. The coach intercepts a 3.1-stone mistake before the stones are sown.*
 
-- **The rule.** There are no captures. When your last stone lands in any pit, on either side, look straight across.
-  If the two pits now hold the same number of stones, you take another turn. Nothing moves. A landing in your
-  store also gives another turn.
-- **On the board.** These cues show only on your turn, and fade once you stop needing them:
-  - ⟳ marks a move that lands in your store.
-  - ⇄ marks a move that makes a match.
-  - ! marks your pit when the opponent can match it and then hit their store.
-  - A long-press (or hover) previews the sowing path and the outcome.
-- **Coach.** Mistakes are explained in stones and game words, such as "Costs about 2.5 stones. South Pit 4 starts a
-  run of 4 turns in a row". "Exactly" is used only when the endgame solver has proven it.
-- **Trainer.** Your mistakes become drills with no hints: you get a second try, then the reveal. Drills come back
-  on a two-day schedule (10 min, 1 h, then the next day). The trainer shows:
-  - your biggest leak, out of six named habits
-  - your progress on your own versus with the coach
-  - a next opponent pitched at about a 45% win chance
-- **Sync.** Settings → Sync keeps stats, drills and game history the same on desk and phone through a secret
-  GitHub gist. You paste a fine-grained token with only the "Gists" permission. It stays on your device.
+The default game uses a matching house rule: there are no captures, and landing in your store or matching the stone count of the pit straight across gives you another turn. Game-tree search and an exact 14-stone endgame solver — not a language model — judge every move, so the coach only says what the board math backs up. You can switch to standard Kalah (opposite-pit captures) in Settings.
 
-Built by two AI agents, Claude as builder and Gemini as reviewer, working through `inbox/` under the rules in
-`AGENTS.md`. Every change was reviewed and the full test suite re-run before merging. The trainer was also checked
-with blind persona play-throughs (`docs/plan/playtest-rubric.md`) and reviewed by learning-science and game-design
-personas (`docs/plan/reviews/`).
+## Try it
 
-## Visual Themes
+You need [Node.js](https://nodejs.org) 20 or newer. No API keys or accounts are used.
 
-Mancala Coach features six handcrafted themes engineered for distinct sensory environments and accessibility standards.
-
-### Walnut
-Warm carnelian and mountain jade pebbles resting in carved hardwood with brass trim.
-
-![Walnut Theme](docs/images/theme_walnut.png)
-
-### Clay
-Scandinavian stoneware ceramic theme with terracotta and sage stones.
-
-![Clay Theme](docs/images/theme_clay.png)
-
-### Slate
-Deep graphite dark theme with sapphire crystal and topaz quartz gemstones.
-
-![Slate Theme](docs/images/theme_slate.png)
-
-### Contrast
-Tactile accessibility theme engineered for WCAG AAA compliance, featuring diagonal striped South stones and stippled North stones.
-
-![Contrast Theme](docs/images/theme_contrast.png)
-
-### Emerald
-Tournament felt presentation with nephrite jade and amber velvet.
-
-![Emerald Theme](docs/images/theme_emerald.png)
-
-### Amethyst
-Royal purple velvet board accented with celestial gold gemstones.
-
-![Amethyst Theme](docs/images/theme_amethyst.png)
-
-### Mobile Experience
-Engineered for handheld play with zero horizontal scrolling down to 360px viewport width, large tactile hit targets, and a fixed five item navigation tray.
-
-![Mobile Board](docs/images/mobile_board.png)
-
-## Core Capabilities
-
-1. Deep Minimax Engine
-Minimax search with alpha beta pruning and bounded transposition table. Evaluates all legal moves, classifies choices as Excellent, Good, Inaccuracy, Mistake, or Blunder, and calculates principal variation move rollouts.
-
-2. Exact Endgame Solver
-Negamax alpha beta solver with transposition table caching. When playable stones reach fourteen or fewer, positions solve to mathematical completion with exact stone margins and truthful win probabilities.
-
-3. Truth First Evaluation
-Positional evaluations frame advantage truthfully in terms of stones ahead rather than volatile percentages. Metric badges clearly distinguish exact mathematical solutions from heuristic depth estimates.
-
-4. Deterministic Coach Explanations
-Tactical coach warnings evaluate positions across ten deterministic strategic principles including tempo stalls, pocket captures, starvation counters, and free turn preservation.
-
-5. Spaced Repetition Mistake Trainer
-Interactive flashcard drill system utilizing Leitner box intervals to reinforce pattern recognition on previous blunders.
-
-6. Offline Progressive Web App
-Complete offline capability with service worker asset caching, installable web manifest, local storage persistence, and zero telemetry.
-
-## Quick Start
-
-Prerequisites: Node.js version 18 plus and npm.
-
-```bash
+```sh
 git clone https://github.com/vjb/mymancala.git
 cd mymancala
-npm install
+npm ci
 npm run dev
 ```
 
-Run test suite:
-```bash
-npm test
-```
+Open `http://localhost:5173`. To build a static page that works offline:
 
-Build production bundle:
-```bash
+```sh
 npm run build
+npm run preview
 ```
 
-## Kalah Rules
+## How it works
 
-1. Board Layout: Two rows of six playable pits with a dedicated store at each end.
-2. Counter Clockwise Sowing: Pick up all stones from any pit on your side and deposit one stone into each subsequent pit counter clockwise, including your store while bypassing your opponent store.
-3. Bonus Free Turn: When your final stone lands directly inside your store, you immediately receive a bonus move.
-4. Opposite Capture: When your final stone lands in an empty pit on your side while the adjacent opposite pit holds stones, you capture all opponent stones plus your landing stone.
-5. Game Termination: When all pits on one player side become vacant, remaining stones sweep into their owner store. The player with the highest store count wins.
+```mermaid
+flowchart TD
+  board["Board move"] --> check{"14 stones or fewer left?"}
+  check -->|"No"| search["Look ahead a few turns<br/>(estimated stones)"]
+  check -->|"Yes"| solver["Play out every move to the end"]
+  solver -->|"All moves solved"| coach["Coach and move scores"]
+  solver -->|"Limit reached"| search
+  search --> coach
+  coach -->|"Mistake of 2+ stones"| drills["Practice drills and next opponent"]
+```
 
-## Repository Architecture
+While you play, a background helper scores every legal move by how many stones ahead or behind it leaves you. With more than 14 stones in play it looks several turns ahead and labels its numbers as estimates. At 14 stones or fewer it tries to play every legal move out to the end of the game. The coach only says "exactly" when all of them finish within a set limit on positions checked. If any one doesn't, every number stays an estimate. The two easiest bots skip this endgame search when choosing their own moves, so they stay beatable.
 
-<table>
-<tr><th>Path</th><th>Description</th></tr>
-<tr><td>src/engine.ts</td><td>Minimax search, move simulation, evaluation, and grading</td></tr>
-<tr><td>src/solver/endgame.ts</td><td>Negamax exact endgame solver with transposition table</td></tr>
-<tr><td>src/rules/kalah.ts</td><td>Headless Kalah rule mechanics and board geometry invariants</td></tr>
-<tr><td>src/rules/oware.ts</td><td>Academic Oware Abapa rules with grand slam protection</td></tr>
-<tr><td>src/trainer/classify.ts</td><td>Five tier move classification and error rate calculations</td></tr>
-<tr><td>src/trainer/explain.ts</td><td>Deterministic ten reason tactical explanation engine</td></tr>
-<tr><td>src/trainer/mistakes.ts</td><td>Leitner box spaced repetition mistake memory storage</td></tr>
-<tr><td>src/trainer/rating.ts</td><td>Local Elo rating ladder and rank tier titles</td></tr>
-<tr><td>src/bots.ts</td><td>Calibrated bot personas, search depths, and tactical quotes</td></tr>
-<tr><td>src/components/board/</td><td>Tactile board, pit buttons, store troughs, and highlights</td></tr>
-<tr><td>src/components/panels/</td><td>Analysis tables, drill flashcards, and daily puzzles</td></tr>
-<tr><td>src/components/shell/</td><td>Header, evaluation gauge, action bar, and bottom tray</td></tr>
-<tr><td>src/theme.ts</td><td>Theme token definitions across all six artisanal palettes</td></tr>
-<tr><td>src/sound.ts</td><td>Procedural audio synthesis using Web Audio API</td></tr>
-</table>
+When your first choice on a turn against a bot costs two or more stones, that position comes back later as a practice drill with no hints: after 10 minutes, 1 hour, and the next day, focused on the habit costing you the most stones. Small badges on the pits mark extra turns and opponent traps while you learn, then offer to hide after five clean games.
 
-## Quality Standards
+<img src="docs/images/phone-drill.png" alt="Phone screen at 360 pixels wide showing player rating 1000, next opponent Greedy Gary at about 34 percent expected score, a bar chart of stones lost by habit, and a due drill board." width="260"> <img src="docs/images/phone-high-contrast.png" alt="Phone screen at 360 pixels wide in the High Contrast theme showing diagonal-striped South stones, stippled North stones, and match and trap cues." width="260">
 
-1. Zero Layout Shift: Absolute dialogue positioning guarantees zero pixel board jump during gameplay.
-2. Zero Viewport Scrolling: The desktop dashboard fits entirely within standard laptop viewports.
-3. Mobile Guardrail: Strict zero horizontal scroll verified at 360px viewport width.
-4. Accessibility: WCAG AAA high contrast skin with non color tactile pebble patterns.
+*Left: the phone drill screen at 360px width, populated from a seeded sample log. Right: the high-contrast theme with patterned stones for players who do not rely on colour alone.*
 
-## License
+## What's real and what's simulated
 
-MIT
+The rules, search, 14-stone endgame solver, coach explanations, spaced-repetition drills, 366 daily puzzles, and offline cache all run in the browser with no server and no tracking. Optional sync saves your progress to a secret GitHub Gist in your own account and merges two offline devices without overwriting a damaged file.
+
+The four bot ratings (`900`, `1112`, `1272`, and `1280`) come from a 180-game paired tournament under the matching house rule rather than hand-picked numbers. Automated sync tests use a stand-in HTTP client instead of calling GitHub's live API, and the drill screenshot above uses a seeded sample log.
+
+## Tests
+
+```sh
+npm ci && npm test
+```
+
+That runs 319 unit checks covering the rules, search, endgame solver, drills, replay links, and sync merge rules. `npm run build && node scripts/check-offline.mjs` checks that the built app reloads with the network cut, and `npm run test:e2e -- --workers=1` runs 85 browser checks across phone and desktop widths, right-to-left Arabic, keyboard play, and all six themes.
+
+## Limits
+
+- **Endgames are only proven up to 14 stones.** Above that, or when the search checks too many positions, the coach gives an estimate.
+- **The top two bots play at nearly the same strength.** They are rated `1272` and `1280`, and both use the same solver in the endgame.
+- **Four bots leave gaps in difficulty.** Picking the bot closest to a 45% win chance gives a new player about a 34% chance against Greedy Gary.
+- **Standard Kalah uses a separate drill list.** Its drills return after 1, 3, and 7 days on that device only, and do not sync through GitHub.
+- **Accessibility checks cover WCAG AA, not full AAA.** All six themes pass automated AA scans, and only three text samples on High Contrast are checked at 7:1.
+- **Optional sync keeps your GitHub token in the browser.** Use a token restricted to Gists on your own device, and clear it in Settings on a shared computer.
+
+## More
+
+[Proof for the claims here](docs/PROOF.md) · [Lessons learned](LESSONS.md) · [Guide for coding agents](AGENTS.md)
+
+## Credits and licence
+
+Built by vjb with help from Claude and Gemini, using React, TypeScript, Vite, Tailwind CSS, Lucide icons, Vitest, Playwright, and `axe-core`. Cultural notes in the Rules dialog cite board-game scholarship by H. J. R. Murray, R. C. Bell, Philip Townshend, Walter Crist, and Alexander J. de Voogt.
+
+[MIT](LICENSE)

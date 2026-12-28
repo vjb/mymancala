@@ -18,7 +18,7 @@ export const ar: TranslationCatalog = {
   'skin.walnut': 'خشب الجوز',
   'skin.clay': 'فخار إسكندنافي',
   'skin.slate': 'حجر رمادي',
-  'skin.highContrast': 'تباين عالٍ (AAA)',
+  'skin.highContrast': 'تباين عالٍ',
 
   // Bottom Tray Navigation
   'nav.board': 'اللوحة',

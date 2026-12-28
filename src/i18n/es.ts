@@ -18,7 +18,7 @@ export const es: TranslationCatalog = {
   'skin.walnut': 'Nogal',
   'skin.clay': 'Arcilla',
   'skin.slate': 'Pizarra',
-  'skin.highContrast': 'Alto Contraste (AAA)',
+  'skin.highContrast': 'Alto Contraste',
 
   // Bottom Tray Navigation
   'nav.board': 'Tablero',
